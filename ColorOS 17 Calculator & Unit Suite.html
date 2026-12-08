@@ -1,0 +1,2505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ColorOS 17 Calculator & Unit Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #EFEFEF;
+      --key-light: #F7F7F7;
+      --key-func: #E0E0E0;
+      --accent-orange: #FF6B00;
+      --text-primary: #1F1F1F;
+      --text-secondary: #757575;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #DCDCE0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
+
+    .serif-num {
+      font-family: 'Newsreader', Georgia, serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Device Frame */
+    #app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      max-width: 430px;
+      max-height: 932px;
+      background: var(--bg-canvas);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.22);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 500px) {
+      #app-shell {
+        height: 92dvh;
+        border-radius: 38px;
+        border: 6px solid #222;
+      }
+    }
+
+    /* ColorOS Tactile Circular Keys */
+    .cos-key {
+      position: relative;
+      border-radius: 9999px;
+      background: linear-gradient(145deg, #FAFAFA, #EFEFEF);
+      box-shadow:
+        0 3px 8px rgba(0, 0, 0, 0.05),
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s cubic-bezier(0.2, 0.9, 0.3, 1), filter 0.12s ease;
+      overflow: hidden;
+    }
+
+    .cos-key::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.85) 0%, transparent 70%);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+
+    .cos-key:active {
+      transform: scale(0.91);
+      filter: brightness(0.95);
+    }
+
+    .cos-key:active::after {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+
+    .cos-key-func {
+      background: linear-gradient(145deg, #E6E6E6, #DCDCDC);
+      box-shadow:
+        0 3px 8px rgba(0, 0, 0, 0.05),
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.85),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .cos-key-orange {
+      background: linear-gradient(145deg, #FF7B1A, #F56000);
+      color: #FFFFFF;
+      box-shadow:
+        0 6px 16px rgba(255, 107, 0, 0.32),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.5);
+    }
+
+    .cos-key-sci {
+      background: linear-gradient(145deg, #F3F3F3, #E8E8E8);
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: #333;
+    }
+
+    /* Pulsing Orange Caret */
+    @keyframes caretBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .orange-caret {
+      display: inline-block;
+      width: 2.5px;
+      height: 1.05em;
+      background-color: var(--accent-orange);
+      border-radius: 2px;
+      margin-left: 2px;
+      vertical-align: middle;
+      animation: caretBlink 1.05s infinite;
+    }
+
+    /* Result Promotion Animation */
+    @keyframes promoteUp {
+      0% {
+        transform: translateY(14px) scale(0.96);
+        opacity: 0.65;
+      }
+      100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+
+    .animate-promote {
+      animation: promoteUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Slide Views */
+    .screen-layer {
+      position: absolute;
+      inset: 0;
+      background: var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      z-index: 20;
+    }
+
+    .screen-layer.active {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Bottom Sheet Modal */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .sheet-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet-panel {
+      background: #F9F9F9;
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      max-height: 82%;
+      display: flex;
+      flex-direction: column;
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.14);
+    }
+
+    .sheet-backdrop.active .sheet-panel {
+      transform: translateY(0);
+    }
+
+    /* Floating Window Simulated Wallpaper */
+    #wallpaper-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 20%, #ffd6ba 0%, transparent 45%),
+        radial-gradient(circle at 80% 30%, #c7d9ff 0%, transparent 50%),
+        linear-gradient(160deg, #e7ecf5 0%, #d8dfec 55%, #cbd3e3 100%);
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 48px 20px 26px;
+      z-index: 1;
+    }
+
+    #app-shell.floating-active #wallpaper-bg {
+      display: flex;
+    }
+
+    /* Floating Window Container */
+    #calc-window {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      transition: border-radius 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    #app-shell.floating-active #calc-window {
+      position: absolute;
+      width: 318px;
+      height: 510px;
+      top: 72px;
+      left: calc(50% - 159px);
+      border-radius: 28px;
+      background: rgba(242, 242, 244, var(--float-alpha, 0.88));
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.26), 0 0 0 1px rgba(255, 255, 255, 0.65);
+      overflow: hidden;
+    }
+
+    /* Hide scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body>
+
+<div id="app-shell">
+  <!-- Simulated ColorOS Home Wallpaper (Shown in Floating Window Mode) -->
+  <div id="wallpaper-bg">
+    <div class="grid grid-cols-4 gap-4 mt-4 opacity-90">
+      <div class="flex flex-col items-center gap-1.5">
+        <div class="w-13 h-13 w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white shadow-md">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+        </div>
+        <span class="text-[11px] font-medium text-slate-700">Photos</span>
+      </div>
+      <div class="flex flex-col items-center gap-1.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white shadow-md">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>
+        </div>
+        <span class="text-[11px] font-medium text-slate-700">Notes</span>
+      </div>
+      <div class="flex flex-col items-center gap-1.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white shadow-md">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        </div>
+        <span class="text-[11px] font-medium text-slate-700">Clock</span>
+      </div>
+      <div class="flex flex-col items-center gap-1.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-600 to-slate-800 flex items-center justify-center text-white shadow-md">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        </div>
+        <span class="text-[11px] font-medium text-slate-700">Settings</span>
+      </div>
+    </div>
+
+    <!-- Bottom ColorOS Dock -->
+    <div class="flex flex-col items-center gap-3">
+      <div class="flex gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+      </div>
+      <div class="w-full bg-white/55 backdrop-blur-md rounded-3xl px-5 py-3 flex justify-around items-center shadow-sm">
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-11 h-11 rounded-2xl bg-white flex flex-col items-center justify-center shadow-sm">
+            <span class="text-[9px] font-bold text-red-500 uppercase">TUE</span>
+            <span class="text-base font-bold text-slate-800 leading-none">8</span>
+          </div>
+          <span class="text-[10px] font-medium text-slate-700">Calendar</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-b from-emerald-400 to-green-600 flex items-center justify-center text-white shadow-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <span class="text-[10px] font-medium text-slate-700">Phone Manager</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-b from-green-400 to-emerald-600 flex items-center justify-center text-white shadow-sm">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+          </div>
+          <span class="text-[10px] font-medium text-slate-700">Messages</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimised Floating Bubble -->
+  <button id="minimised-bubble" onclick="restoreFromMinimised()" class="hidden absolute right-4 top-1/3 z-50 w-14 h-14 rounded-2xl bg-white/90 backdrop-blur-md shadow-xl border border-white flex flex-col items-center justify-center active:scale-95 transition">
+    <span class="text-xs font-bold text-[#FF6B00]">CALC</span>
+    <span id="bubble-preview" class="text-[10px] font-semibold text-neutral-700 truncate max-w-[46px]">0</span>
+  </button>
+
+  <!-- Main Calculator Window (Full Screen or Floating) -->
+  <div id="calc-window">
+    <!-- Floating Drag Handle Pill (Only in Floating Mode) -->
+    <div id="float-handle-bar" class="hidden pt-2 pb-1 flex flex-col items-center justify-center cursor-grab active:cursor-grabbing relative">
+      <button id="float-pill-btn" onclick="toggleFloatMenu(event)" class="px-4 py-1 rounded-full hover:bg-black/5 flex items-center gap-1 transition">
+        <span class="w-1.5 h-1.5 rounded-full bg-neutral-500"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-neutral-500"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-neutral-500"></span>
+      </button>
+
+      <!-- Floating Window Action Menu (Matches Video Frame 00:12) -->
+      <div id="float-menu" class="hidden absolute top-8 left-1/2 -translate-x-1/2 w-64 bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-black/5 py-2 z-50 text-sm">
+        <button onclick="exitFloatingMode()" class="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-neutral-100 text-left">
+          <svg class="w-4 h-4 text-neutral-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+          <span class="font-medium">Full screen</span>
+        </button>
+        <button onclick="toggleSplitView()" class="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-neutral-100 text-left">
+          <svg class="w-4 h-4 text-neutral-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+          <span class="font-medium">Split View</span>
+        </button>
+        <button onclick="minimiseFloatingWindow()" class="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-neutral-100 text-left">
+          <svg class="w-4 h-4 text-neutral-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span class="font-medium">Minimise</span>
+        </button>
+        <button onclick="exitFloatingMode()" class="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-neutral-100 text-left">
+          <svg class="w-4 h-4 text-neutral-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+          <span class="font-medium">Close</span>
+        </button>
+        <div class="border-t border-neutral-100 mt-1 pt-2 px-4 pb-1.5">
+          <div class="flex items-center justify-between text-xs text-neutral-600 mb-1.5">
+            <span class="flex items-center gap-2 font-medium">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M3 12h6m6 0h6"/></svg>
+              Adjustable transparency
+            </span>
+            <span id="float-alpha-label" class="font-semibold text-[#FF6B00]">88%</span>
+          </div>
+          <input type="range" id="float-alpha-slider" min="20" max="100" value="88" oninput="updateFloatAlpha(this.value)" class="w-full accent-[#FF6B00] h-1.5 bg-neutral-200 rounded-lg cursor-pointer" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Action Bar (Matches Screenshot 1 & Video) -->
+    <header id="main-topbar" class="px-5 pt-4 pb-2 flex items-center justify-between">
+      <button id="btn-enter-float" onclick="enterFloatingMode()" title="Floating window" class="p-2 rounded-full hover:bg-black/5 active:scale-90 transition">
+        <!-- Inward Diagonal Arrows -->
+        <svg class="w-5 h-5 text-neutral-800" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <polyline points="4 10 10 10 10 4"></polyline>
+          <line x1="3" y1="3" x2="10" y2="10"></line>
+          <polyline points="20 14 14 14 14 20"></polyline>
+          <line x1="21" y1="21" x2="14" y2="14"></line>
+        </svg>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <!-- Scientific Drawer Toggle (√π / e=) -->
+        <button id="btn-sci-toggle" onclick="toggleScientificDrawer()" title="Scientific calculator" class="p-2 rounded-full hover:bg-black/5 active:scale-90 transition">
+          <svg class="w-6 h-6 text-neutral-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 8h2l1.5 4L9 4h4" />
+            <path d="M15 5h6M16.5 5v6M19.5 5v6" />
+            <path d="M5 17.5h4a2 2 0 10-1.5-2.5 2.5 2.5 0 002.5 3h1.5" />
+            <line x1="15" y1="15.5" x2="20" y2="15.5" />
+            <line x1="15" y1="18.5" x2="20" y2="18.5" />
+          </svg>
+        </button>
+
+        <!-- 4-Square Unit Converter Grid Icon -->
+        <button onclick="openScreen('screen-converter-hub')" title="Unit converter & Tools" class="p-2 rounded-full hover:bg-black/5 active:scale-90 transition">
+          <svg class="w-5 h-5 text-neutral-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"></rect>
+            <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"></rect>
+            <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"></rect>
+            <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"></rect>
+          </svg>
+        </button>
+
+        <!-- Three-dot Overflow Menu -->
+        <div class="relative">
+          <button onclick="toggleOverflowMenu(event)" title="More options" class="p-2 rounded-full hover:bg-black/5 active:scale-90 transition">
+            <svg class="w-5 h-5 text-neutral-800" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="5.5" r="1.6"></circle>
+              <circle cx="12" cy="12" r="1.6"></circle>
+              <circle cx="12" cy="18.5" r="1.6"></circle>
+            </svg>
+          </button>
+
+          <!-- Popup Card (History & Settings) -->
+          <div id="overflow-menu" class="hidden absolute right-0 top-11 w-48 bg-white rounded-2xl shadow-xl border border-black/5 py-1.5 z-40">
+            <button onclick="openHistoryScreen()" class="w-full px-4 py-3 flex items-center gap-3.5 hover:bg-neutral-50 text-left transition">
+              <svg class="w-5 h-5 text-neutral-700" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15 14"></polyline>
+              </svg>
+              <span class="serif-num text-[17px] text-neutral-800">History</span>
+            </button>
+            <div class="h-px bg-neutral-100 mx-3"></div>
+            <button onclick="openScreen('screen-settings')" class="w-full px-4 py-3 flex items-center gap-3.5 hover:bg-neutral-50 text-left transition">
+              <svg class="w-5 h-5 text-neutral-700" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path>
+              </svg>
+              <span class="serif-num text-[17px] text-neutral-800">Settings</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Display Area -->
+    <div id="display-area" class="flex-1 px-6 pb-4 flex flex-col justify-end items-end overflow-hidden">
+      <div id="angle-badge" class="hidden self-start mb-auto text-[11px] font-bold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-black/5 text-neutral-600">DEG</div>
+      <div id="calc-expression" onclick="copyText(this.innerText)" class="serif-num w-full text-right text-neutral-500 text-2xl sm:text-3xl tracking-tight overflow-x-auto no-scrollbar whitespace-nowrap min-h-[2.2rem] cursor-pointer"></div>
+      <div id="calc-result-row" onclick="copyText(document.getElementById('calc-result').innerText)" class="serif-num w-full text-right text-neutral-900 text-5xl sm:text-[54px] font-normal leading-tight overflow-x-auto no-scrollbar whitespace-nowrap mt-1 cursor-pointer">
+        <span id="calc-result"></span><span id="calc-caret" class="orange-caret"></span>
+      </div>
+    </div>
+
+    <!-- Keypad Container (Switches smoothly between 4x5 Standard and 5x7 Scientific) -->
+    <div id="keypad-wrapper" class="px-4 pb-6 pt-1 transition-all duration-200">
+      <!-- Standard 4x5 Keypad -->
+      <div id="standard-keypad" class="grid grid-cols-4 gap-3">
+        <button onclick="calcAction('AC')" class="cos-key cos-key-func h-16 sm:h-[68px] text-xl font-bold text-neutral-800">AC</button>
+        <button onclick="calcInput('%')" class="cos-key cos-key-func h-16 sm:h-[68px] text-2xl font-semibold text-neutral-800">%</button>
+        <button onclick="calcAction('BACK')" class="cos-key cos-key-func h-16 sm:h-[68px] text-neutral-800" aria-label="Backspace">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 4H8l-7 8 7 8h13a2 2 0 002-2V6a2 2 0 00-2-2z"></path>
+            <line x1="18" y1="9" x2="12" y2="15"></line>
+            <line x1="12" y1="9" x2="18" y2="15"></line>
+          </svg>
+        </button>
+        <button onclick="calcInput('÷')" class="cos-key cos-key-func h-16 sm:h-[68px] text-3xl font-normal text-neutral-800">÷</button>
+
+        <button onclick="calcInput('7')" class="cos-key serif-num h-16 sm:h-[68px] text-[28px] font-medium">7</button>
+        <button onclick="calcInput('8')" class="cos-key serif-num h-16 sm:h-[68px] text-[28px] font-medium">8</button>
+        <button onclick="calcInput('9')" class="cos-key serif-num h-16 sm:h-[68px] text-[28px] font-medium">9</button>
+        <button onclick="calcInput('×')" class="cos-key cos-key-func h-16 sm:h-[68px] text-3xl font-normal text-neutral-800">×</button>
+
+        <button onclick="calcInput('4')" class="cos-key serif-num h-16 sm:h-[68px] text-[28px] font-medium">4</button>
+        <button onclick="calcInput('5')" class="cos-key serif-num h-16 sm:h-[68px] text-[28px] font-medium">5</button>
+        <button onclick="calcInput('6')" class="cos-key serif-num h-16 sm:h-[68px] text-[28px] font-medium">6</button>
+        <button onclick="calcInput('−')" class="cos-key cos-key-func h-16 sm:h-[68px] text-3xl font-normal text-neutral-800">−</button>
+
+        <button onclick="calcInput('1')" class="cos-key serif-num h-16 sm:h-[68px] text-[28px] font-medium">1</button>
+        <button onclick="calcInput('2')" class="cos-key serif-num h-16 sm:h-[68px] text-[28px] font-medium">2</button>
+        <button onclick="calcInput('3')" class="cos-key serif-num h-16 sm:h-[68px] text-[28px] font-medium">3</button>
+        <button onclick="calcInput('+')" class="cos-key cos-key-func h-16 sm:h-[68px] text-3xl font-normal text-neutral-800">+</button>
+
+        <button onclick="calcInput('00')" class="cos-key serif-num h-16 sm:h-[68px] text-[26px] font-medium">00</button>
+        <button onclick="calcInput('0')" class="cos-key serif-num h-16 sm:h-[68px] text-[28px] font-medium">0</button>
+        <button onclick="calcInput('.')" class="cos-key serif-num h-16 sm:h-[68px] text-[28px] font-bold">.</button>
+        <button onclick="calcEquals()" class="cos-key cos-key-orange h-16 sm:h-[68px] text-3xl font-medium">=</button>
+      </div>
+
+      <!-- 5-Column Scientific Keypad (Matches Video Frame 00:15) -->
+      <div id="scientific-keypad" class="hidden grid grid-cols-5 gap-2.5">
+        <!-- Row 1 -->
+        <button id="sci-sin" onclick="sciFunc('sin')" class="cos-key cos-key-sci h-12">sin</button>
+        <button id="sci-cos" onclick="sciFunc('cos')" class="cos-key cos-key-sci h-12">cos</button>
+        <button id="sci-tan" onclick="sciFunc('tan')" class="cos-key cos-key-sci h-12">tan</button>
+        <button id="sci-rad" onclick="setAngleMode('RAD')" class="cos-key cos-key-sci h-12">rad</button>
+        <button id="sci-deg" onclick="setAngleMode('DEG')" class="cos-key cos-key-sci h-12 text-[#FF6B00] font-bold">deg</button>
+        <!-- Row 2 -->
+        <button id="sci-log" onclick="sciFunc('log')" class="cos-key cos-key-sci h-12">log</button>
+        <button id="sci-ln" onclick="sciFunc('ln')" class="cos-key cos-key-sci h-12">ln</button>
+        <button onclick="calcInput('(')" class="cos-key cos-key-sci h-12">(</button>
+        <button onclick="calcInput(')')" class="cos-key cos-key-sci h-12">)</button>
+        <button id="sci-inv" onclick="toggleInvMode()" class="cos-key cos-key-sci h-12">inv</button>
+        <!-- Row 3 -->
+        <button onclick="calcInput('!')" class="cos-key cos-key-sci h-12">!</button>
+        <button onclick="calcAction('AC')" class="cos-key cos-key-func h-12 text-sm font-bold">AC</button>
+        <button onclick="calcInput('%')" class="cos-key cos-key-func h-12 text-base font-semibold">%</button>
+        <button onclick="calcAction('BACK')" class="cos-key cos-key-func h-12">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 4H8l-7 8 7 8h13a2 2 0 002-2V6a2 2 0 00-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+        </button>
+        <button onclick="calcInput('÷')" class="cos-key cos-key-func h-12 text-xl">÷</button>
+        <!-- Row 4 -->
+        <button onclick="calcInput('^')" class="cos-key cos-key-sci h-12">^</button>
+        <button onclick="calcInput('7')" class="cos-key serif-num h-12 text-xl font-medium">7</button>
+        <button onclick="calcInput('8')" class="cos-key serif-num h-12 text-xl font-medium">8</button>
+        <button onclick="calcInput('9')" class="cos-key serif-num h-12 text-xl font-medium">9</button>
+        <button onclick="calcInput('×')" class="cos-key cos-key-func h-12 text-xl">×</button>
+        <!-- Row 5 -->
+        <button onclick="calcInput('√(')" class="cos-key cos-key-sci h-12">√</button>
+        <button onclick="calcInput('4')" class="cos-key serif-num h-12 text-xl font-medium">4</button>
+        <button onclick="calcInput('5')" class="cos-key serif-num h-12 text-xl font-medium">5</button>
+        <button onclick="calcInput('6')" class="cos-key serif-num h-12 text-xl font-medium">6</button>
+        <button onclick="calcInput('−')" class="cos-key cos-key-func h-12 text-xl">−</button>
+        <!-- Row 6 -->
+        <button onclick="calcInput('π')" class="cos-key cos-key-sci h-12">π</button>
+        <button onclick="calcInput('1')" class="cos-key serif-num h-12 text-xl font-medium">1</button>
+        <button onclick="calcInput('2')" class="cos-key serif-num h-12 text-xl font-medium">2</button>
+        <button onclick="calcInput('3')" class="cos-key serif-num h-12 text-xl font-medium">3</button>
+        <button onclick="calcInput('+')" class="cos-key cos-key-func h-12 text-xl">+</button>
+        <!-- Row 7 -->
+        <button onclick="calcInput('e')" class="cos-key cos-key-sci h-12">e</button>
+        <button onclick="calcInput('00')" class="cos-key serif-num h-12 text-lg font-medium">00</button>
+        <button onclick="calcInput('0')" class="cos-key serif-num h-12 text-xl font-medium">0</button>
+        <button onclick="calcInput('.')" class="cos-key serif-num h-12 text-xl font-bold">.</button>
+        <button onclick="calcEquals()" class="cos-key cos-key-orange h-12 text-xl">=</button>
+      </div>
+    </div>
+
+    <!-- Split View Scratchpad (Shown when Split View is toggled in Floating Menu) -->
+    <div id="split-scratchpad" class="hidden border-t border-black/10 bg-white/80 p-3 flex-col gap-1.5">
+      <div class="flex justify-between items-center text-xs font-semibold text-neutral-500">
+        <span>Quick Notes (Split View)</span>
+        <button onclick="toggleSplitView()" class="text-[#FF6B00]">Close</button>
+      </div>
+      <textarea rows="2" placeholder="Jot down figures while calculating..." class="w-full bg-neutral-100 rounded-xl p-2 text-xs text-neutral-800 outline-none resize-none"></textarea>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN: HISTORY (Matches Video Frame 00:47)               -->
+  <!-- ========================================================= -->
+  <section id="screen-history" class="screen-layer">
+    <header class="px-5 pt-4 pb-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button onclick="closeScreen('screen-history')" class="p-2 -ml-2 rounded-full hover:bg-black/5">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <h2 class="serif-num text-2xl font-medium">History</h2>
+      </div>
+      <button onclick="clearHistory()" title="Clear history" class="p-2 rounded-full hover:bg-black/5">
+        <svg class="w-5 h-5 text-neutral-700" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m5 0V4a1 1 0 011-1h2a1 1 0 011 1v2"/></svg>
+      </button>
+    </header>
+
+    <div class="flex-1 flex overflow-hidden px-4 pb-5 gap-3">
+      <!-- Left Scrollable History Cards -->
+      <div id="history-list" class="flex-1 overflow-y-auto no-scrollbar space-y-3 pr-1"></div>
+
+      <!-- Right Vertical Operator Strip (Matches Video Frame 00:47) -->
+      <div class="w-14 flex flex-col justify-end gap-3 pb-1">
+        <button onclick="useHistoryOp('BACK')" class="cos-key cos-key-func h-14 w-14">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 4H8l-7 8 7 8h13a2 2 0 002-2V6a2 2 0 00-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+        </button>
+        <button onclick="useHistoryOp('÷')" class="cos-key cos-key-func h-14 w-14 text-2xl">÷</button>
+        <button onclick="useHistoryOp('×')" class="cos-key cos-key-func h-14 w-14 text-2xl">×</button>
+        <button onclick="useHistoryOp('−')" class="cos-key cos-key-func h-14 w-14 text-2xl">−</button>
+        <button onclick="useHistoryOp('+')" class="cos-key cos-key-func h-14 w-14 text-2xl">+</button>
+        <button onclick="closeScreen('screen-history')" class="cos-key cos-key-orange h-14 w-14 text-2xl">=</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN: SETTINGS (Matches Screenshot 4)                   -->
+  <!-- ========================================================= -->
+  <section id="screen-settings" class="screen-layer">
+    <header class="px-5 pt-4 pb-4 flex items-center gap-3">
+      <button onclick="closeScreen('screen-settings')" class="p-2 -ml-2 rounded-full hover:bg-black/5">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h2 class="serif-num text-2xl font-medium">Settings</h2>
+    </header>
+
+    <div class="px-4 space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <span class="serif-num text-lg text-neutral-800">Floating window transparency</span>
+          <span id="settings-alpha-val" class="text-sm font-bold text-[#FF6B00]">88%</span>
+        </div>
+        <input type="range" id="settings-alpha-slider" min="20" max="100" value="88" oninput="updateFloatAlpha(this.value)" class="w-full accent-[#FF6B00] h-2 bg-neutral-200 rounded-lg cursor-pointer" />
+        <button onclick="closeScreen('screen-settings'); enterFloatingMode();" class="mt-3 w-full py-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-sm font-semibold text-neutral-800 transition">
+          Launch Floating Window Preview
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl divide-y divide-neutral-100 shadow-sm overflow-hidden">
+        <div class="p-4">
+          <div class="serif-num text-lg text-neutral-800">Version</div>
+          <div class="serif-num text-sm text-neutral-500 mt-0.5">17.0.2</div>
+        </div>
+        <button onclick="showToast('ColorOS 17 Calculator Suite • All units & tools offline ready')" class="w-full p-4 flex items-center justify-between text-left hover:bg-neutral-50">
+          <span class="serif-num text-lg text-neutral-800">About Calculator</span>
+          <svg class="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button onclick="showToast('100% on-device calculation • No data leaves your browser')" class="w-full p-4 flex items-center justify-between text-left hover:bg-neutral-50">
+          <span class="serif-num text-lg text-neutral-800">Privacy</span>
+          <svg class="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN: UNIT CONVERTER HUB (3-Column Grid + Added Tools)  -->
+  <!-- ========================================================= -->
+  <section id="screen-converter-hub" class="screen-layer">
+    <header class="px-5 pt-4 pb-3 flex items-center gap-3">
+      <button onclick="closeScreen('screen-converter-hub')" class="p-2 -ml-2 rounded-full hover:bg-black/5">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h2 class="serif-num text-2xl font-medium">Unit converter</h2>
+    </header>
+
+    <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-8">
+      <!-- 3-Column ColorOS Grid (Rows 1-4 Exact + Row 5 & 6 Additional Features) -->
+      <div class="grid grid-cols-3 gap-3">
+        <!-- Row 1 -->
+        <button onclick="openUnitConverter('currency')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-6 px-2 flex flex-col items-center justify-center gap-3 shadow-sm active:scale-95 transition">
+          <div class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center font-bold text-sm">¥</div>
+          <span class="serif-num text-[15px] text-neutral-800">Currency</span>
+        </button>
+        <button onclick="openUnitConverter('length')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-6 px-2 flex flex-col items-center justify-center gap-3 shadow-sm active:scale-95 transition">
+          <svg class="w-8 h-8 text-neutral-900" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="7" width="18" height="7" rx="1.5"/><path d="M4 16h16M4 15v2M20 15v2" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span class="serif-num text-[15px] text-neutral-800">Length</span>
+        </button>
+        <button onclick="openUnitConverter('area')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-6 px-2 flex flex-col items-center justify-center gap-3 shadow-sm active:scale-95 transition">
+          <svg class="w-8 h-8 text-neutral-900" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="12" height="12" rx="1.5"/><path d="M4 5v12M7 20h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span class="serif-num text-[15px] text-neutral-800">Area</span>
+        </button>
+
+        <!-- Row 2 -->
+        <button onclick="openUnitConverter('volume')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-6 px-2 flex flex-col items-center justify-center gap-3 shadow-sm active:scale-95 transition">
+          <svg class="w-8 h-8 text-neutral-900" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5zm0 2.3L18.5 8 12 11.7 5.5 8 12 4.3zM5 9.8l6 3.4v6.5l-6-3.4V9.8zm14 6.5l-6 3.4v-6.5l6-3.4v6.5z"/></svg>
+          <span class="serif-num text-[15px] text-neutral-800">Volume</span>
+        </button>
+        <button onclick="openUnitConverter('weight')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-6 px-2 flex flex-col items-center justify-center gap-3 shadow-sm active:scale-95 transition">
+          <svg class="w-8 h-8 text-neutral-900" viewBox="0 0 24 24" fill="currentColor"><path d="M9 6a3 3 0 116 0h3l2 14H4L6 6h3zm2 0h2a1 1 0 10-2 0z"/><text x="12" y="16.5" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">K</text></svg>
+          <span class="serif-num text-[15px] text-neutral-800">Weight</span>
+        </button>
+        <button onclick="openUnitConverter('temperature')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-6 px-2 flex flex-col items-center justify-center gap-3 shadow-sm active:scale-95 transition">
+          <svg class="w-8 h-8 text-neutral-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z"/><circle cx="11.5" cy="17.5" r="1.5" fill="currentColor"/></svg>
+          <span class="serif-num text-[15px] text-neutral-800">Temperature</span>
+        </button>
+
+        <!-- Row 3 -->
+        <button onclick="openUnitConverter('speed')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-6 px-2 flex flex-col items-center justify-center gap-3 shadow-sm active:scale-95 transition">
+          <svg class="w-8 h-8 text-neutral-900" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4a9 9 0 00-9 9c0 2.5 1 4.7 2.6 6.4l1.4-1.4A7 7 0 1117 18l1.4 1.4A9 9 0 0012 4zm0 5l-3 5 2 1 3-5-2-1z"/></svg>
+          <span class="serif-num text-[15px] text-neutral-800">Speed</span>
+        </button>
+        <button onclick="openUnitConverter('pressure')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-6 px-2 flex flex-col items-center justify-center gap-3 shadow-sm active:scale-95 transition">
+          <svg class="w-8 h-8 text-neutral-900" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="13" r="7.5"/><rect x="10" y="2.5" width="4" height="2" rx="1"/><line x1="12" y1="13" x2="12" y2="8.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="serif-num text-[15px] text-neutral-800">Pressure</span>
+        </button>
+        <button onclick="openUnitConverter('power')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-6 px-2 flex flex-col items-center justify-center gap-3 shadow-sm active:scale-95 transition">
+          <svg class="w-8 h-8 text-neutral-900" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+          <span class="serif-num text-[15px] text-neutral-800">Power</span>
+        </button>
+
+        <!-- Row 4: Number System + Gap Slot 1 (Age) + Gap Slot 2 (Land units) -->
+        <button onclick="openUnitConverter('number')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-5 px-2 flex flex-col items-center justify-center gap-2.5 shadow-sm active:scale-95 transition">
+          <div class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center font-bold text-xs">01</div>
+          <span class="serif-num text-[14px] leading-tight text-center text-neutral-800">Number<br/>system</span>
+        </button>
+
+        <button onclick="openScreen('screen-age')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-5 px-2 flex flex-col items-center justify-center gap-2.5 shadow-sm active:scale-95 transition relative">
+          <span class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#FF6B00]"></span>
+          <div class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <span class="serif-num text-[15px] text-neutral-800">Age</span>
+        </button>
+
+        <button onclick="openScreen('screen-land')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-5 px-2 flex flex-col items-center justify-center gap-2.5 shadow-sm active:scale-95 transition relative">
+          <span class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#FF6B00]"></span>
+          <div class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+          </div>
+          <span class="serif-num text-[14px] leading-tight text-center text-neutral-800">Land<br/>units</span>
+        </button>
+
+        <!-- Row 5: Category 1 Daily Utility & Business Tools -->
+        <button onclick="openScreen('screen-gst')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-5 px-2 flex flex-col items-center justify-center gap-2.5 shadow-sm active:scale-95 transition">
+          <div class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center font-bold text-xs">%</div>
+          <span class="serif-num text-[14px] leading-tight text-center text-neutral-800">GST &<br/>Discount</span>
+        </button>
+
+        <button onclick="openScreen('screen-emi')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-5 px-2 flex flex-col items-center justify-center gap-2.5 shadow-sm active:scale-95 transition">
+          <div class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center font-bold text-xs">₹</div>
+          <span class="serif-num text-[14px] leading-tight text-center text-neutral-800">EMI &<br/>Byaj</span>
+        </button>
+
+        <button onclick="openScreen('screen-cash')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-5 px-2 flex flex-col items-center justify-center gap-2.5 shadow-sm active:scale-95 transition">
+          <div class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
+          </div>
+          <span class="serif-num text-[14px] leading-tight text-center text-neutral-800">Cash<br/>counter</span>
+        </button>
+
+        <!-- Row 6: Category 3 Date, Time & Health Tools -->
+        <button onclick="openScreen('screen-datediff')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-5 px-2 flex flex-col items-center justify-center gap-2.5 shadow-sm active:scale-95 transition">
+          <div class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          </div>
+          <span class="serif-num text-[14px] leading-tight text-center text-neutral-800">Date<br/>finder</span>
+        </button>
+
+        <button onclick="openScreen('screen-timezone')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-5 px-2 flex flex-col items-center justify-center gap-2.5 shadow-sm active:scale-95 transition">
+          <div class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+          </div>
+          <span class="serif-num text-[14px] leading-tight text-center text-neutral-800">Time<br/>zone</span>
+        </button>
+
+        <button onclick="openScreen('screen-bmi')" class="bg-[#F6F6F6] hover:bg-white rounded-2xl py-5 px-2 flex flex-col items-center justify-center gap-2.5 shadow-sm active:scale-95 transition">
+          <div class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+          </div>
+          <span class="serif-num text-[14px] leading-tight text-center text-neutral-800">BMI &<br/>Calories</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN: COLOROS UNIT CONVERSION DETAIL (Matches PDF/Video)-->
+  <!-- ========================================================= -->
+  <section id="screen-unit-detail" class="screen-layer">
+    <header class="px-5 pt-4 pb-3 flex items-center gap-3">
+      <button onclick="closeScreen('screen-unit-detail')" class="p-2 -ml-2 rounded-full hover:bg-black/5">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h2 id="unit-detail-title" class="serif-num text-2xl font-medium">Length conversion</h2>
+    </header>
+
+    <div class="px-4 flex flex-col gap-3">
+      <div class="flex gap-2.5 items-stretch">
+        <div class="flex-1 flex flex-col gap-3">
+          <!-- Top Active Unit Card -->
+          <div onclick="setActiveUnitRow(0)" id="unit-card-0" class="bg-[#E5E5E5] rounded-2xl p-4 cursor-pointer transition ring-1 ring-black/5">
+            <button onclick="event.stopPropagation(); openUnitPicker(0)" class="flex items-center gap-1.5 text-neutral-700 hover:text-black mb-2">
+              <span id="unit-name-0" class="serif-num text-base font-medium">Metre (m)</span>
+              <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div id="unit-val-0" class="serif-num text-3xl font-medium text-[#FF6B00] overflow-x-auto no-scrollbar">1</div>
+          </div>
+
+          <!-- Bottom Target Unit Card -->
+          <div onclick="setActiveUnitRow(1)" id="unit-card-1" class="bg-[#E5E5E5]/70 rounded-2xl p-4 cursor-pointer transition">
+            <button onclick="event.stopPropagation(); openUnitPicker(1)" class="flex items-center gap-1.5 text-neutral-700 hover:text-black mb-2">
+              <span id="unit-name-1" class="serif-num text-base font-medium">Centimetre (cm)</span>
+              <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div id="unit-val-1" class="serif-num text-3xl font-medium text-neutral-900 overflow-x-auto no-scrollbar">100</div>
+          </div>
+        </div>
+
+        <!-- Vertical Swap Pill Button (Matches Video Frame 00:24) -->
+        <button onclick="swapUnits()" title="Swap units" class="w-13 px-3.5 bg-[#E5E5E5] hover:bg-neutral-300 rounded-2xl flex items-center justify-center active:scale-95 transition">
+          <svg class="w-5 h-5 text-neutral-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="currency-rate-note" class="hidden text-center text-xs text-neutral-500 mt-1">
+        Indicative offline exchange rates • Tap unit name to search
+      </div>
+    </div>
+
+    <!-- Custom ColorOS Converter Keypad (Matches Video Frame 00:24 & 00:44) -->
+    <div id="converter-keypad" class="mt-auto px-4 pb-6 pt-3">
+      <!-- Standard Numeric Converter Pad with Tall AC & Backspace Pills -->
+      <div id="conv-num-pad" class="grid grid-cols-4 gap-3">
+        <button onclick="unitKey('7')" class="cos-key serif-num h-16 text-[26px] font-medium">7</button>
+        <button onclick="unitKey('8')" class="cos-key serif-num h-16 text-[26px] font-medium">8</button>
+        <button onclick="unitKey('9')" class="cos-key serif-num h-16 text-[26px] font-medium">9</button>
+        <button onclick="unitKey('AC')" class="cos-key cos-key-func row-span-2 rounded-full text-xl font-bold text-neutral-800">AC</button>
+
+        <button onclick="unitKey('4')" class="cos-key serif-num h-16 text-[26px] font-medium">4</button>
+        <button onclick="unitKey('5')" class="cos-key serif-num h-16 text-[26px] font-medium">5</button>
+        <button onclick="unitKey('6')" class="cos-key serif-num h-16 text-[26px] font-medium">6</button>
+
+        <button onclick="unitKey('1')" class="cos-key serif-num h-16 text-[26px] font-medium">1</button>
+        <button onclick="unitKey('2')" class="cos-key serif-num h-16 text-[26px] font-medium">2</button>
+        <button onclick="unitKey('3')" class="cos-key serif-num h-16 text-[26px] font-medium">3</button>
+        <button onclick="unitKey('BACK')" class="cos-key cos-key-func row-span-2 rounded-full text-neutral-800">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 4H8l-7 8 7 8h13a2 2 0 002-2V6a2 2 0 00-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+        </button>
+
+        <button onclick="unitKey('00')" class="cos-key serif-num h-16 text-[24px] font-medium">00</button>
+        <button onclick="unitKey('0')" class="cos-key serif-num h-16 text-[26px] font-medium">0</button>
+        <button onclick="unitKey('.')" class="cos-key serif-num h-16 text-[26px] font-bold">.</button>
+      </div>
+
+      <!-- Number System Hex Keypad (Matches Video Frame 00:44) -->
+      <div id="conv-hex-pad" class="hidden grid grid-cols-4 gap-3">
+        <button onclick="unitKey('7')" data-hex="7" class="hex-btn cos-key serif-num h-14 text-2xl font-medium">7</button>
+        <button onclick="unitKey('8')" data-hex="8" class="hex-btn cos-key serif-num h-14 text-2xl font-medium">8</button>
+        <button onclick="unitKey('9')" data-hex="9" class="hex-btn cos-key serif-num h-14 text-2xl font-medium">9</button>
+        <button onclick="unitKey('AC')" class="cos-key cos-key-func h-14 text-lg font-bold">AC</button>
+
+        <button onclick="unitKey('4')" data-hex="4" class="hex-btn cos-key serif-num h-14 text-2xl font-medium">4</button>
+        <button onclick="unitKey('5')" data-hex="5" class="hex-btn cos-key serif-num h-14 text-2xl font-medium">5</button>
+        <button onclick="unitKey('6')" data-hex="6" class="hex-btn cos-key serif-num h-14 text-2xl font-medium">6</button>
+        <button onclick="unitKey('BACK')" class="cos-key cos-key-func h-14">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 4H8l-7 8 7 8h13a2 2 0 002-2V6a2 2 0 00-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+        </button>
+
+        <button onclick="unitKey('1')" data-hex="1" class="hex-btn cos-key serif-num h-14 text-2xl font-medium">1</button>
+        <button onclick="unitKey('2')" data-hex="2" class="hex-btn cos-key serif-num h-14 text-2xl font-medium">2</button>
+        <button onclick="unitKey('3')" data-hex="3" class="hex-btn cos-key serif-num h-14 text-2xl font-medium">3</button>
+        <button onclick="unitKey('F')" data-hex="F" class="hex-btn cos-key serif-num h-14 text-xl font-medium">F</button>
+
+        <button onclick="unitKey('00')" data-hex="0" class="hex-btn cos-key serif-num h-14 text-xl font-medium">00</button>
+        <button onclick="unitKey('0')" data-hex="0" class="hex-btn cos-key serif-num h-14 text-2xl font-medium">0</button>
+        <button disabled class="cos-key serif-num h-14 text-2xl opacity-35 cursor-not-allowed">.</button>
+        <button onclick="unitKey('E')" data-hex="E" class="hex-btn cos-key serif-num h-14 text-xl font-medium">E</button>
+
+        <button onclick="unitKey('A')" data-hex="A" class="hex-btn cos-key serif-num h-14 text-xl font-medium">A</button>
+        <button onclick="unitKey('B')" data-hex="B" class="hex-btn cos-key serif-num h-14 text-xl font-medium">B</button>
+        <button onclick="unitKey('C')" data-hex="C" class="hex-btn cos-key serif-num h-14 text-xl font-medium">C</button>
+        <button onclick="unitKey('D')" data-hex="D" class="hex-btn cos-key serif-num h-14 text-xl font-medium">D</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN: LAND UNITS CALCULATOR (1 Dhur = 0.568 Dismil)     -->
+  <!-- ========================================================= -->
+  <section id="screen-land" class="screen-layer">
+    <header class="px-5 pt-4 pb-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button onclick="closeScreen('screen-land')" class="p-2 -ml-2 rounded-full hover:bg-black/5">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <h2 class="serif-num text-2xl font-medium">Land units</h2>
+      </div>
+      <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-100 text-[#FF6B00]">1 Dhur = 0.568 Dismil</span>
+    </header>
+
+    <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-8 space-y-3">
+      <!-- Bidirectional Dhur <-> Dismil Primary Cards -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+        <div>
+          <label class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Dhur (धुर)</label>
+          <input id="land-dhur" type="number" step="any" value="1" oninput="convertLandFrom('dhur', this.value)" class="serif-num w-full mt-1 text-3xl font-semibold text-[#FF6B00] bg-neutral-100 rounded-xl px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-[#FF6B00]" />
+        </div>
+
+        <div class="flex items-center justify-center">
+          <button onclick="swapLandValues()" class="px-3 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 text-xs font-semibold text-neutral-700 flex items-center gap-1.5 transition">
+            <span>⇅ 1 Dhur = 0.568 Dismil • 1 Dismil = 1.760563 Dhur</span>
+          </button>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Dismil / Decimal (डिसमिल)</label>
+          <input id="land-dismil" type="number" step="any" value="0.568" oninput="convertLandFrom('dismil', this.value)" class="serif-num w-full mt-1 text-3xl font-semibold text-neutral-900 bg-neutral-100 rounded-xl px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-[#FF6B00]" />
+        </div>
+      </div>
+
+      <!-- Full Regional Breakdown -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-3">Complete Land Breakdown</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div onclick="copyText(document.getElementById('land-kattha').innerText)" class="bg-neutral-50 rounded-xl p-3 cursor-pointer hover:bg-neutral-100">
+            <div class="text-xs text-neutral-500">Kattha (20 Dhur)</div>
+            <div id="land-kattha" class="serif-num text-xl font-semibold text-neutral-900 mt-0.5">0.05</div>
+          </div>
+          <div onclick="copyText(document.getElementById('land-bigha').innerText)" class="bg-neutral-50 rounded-xl p-3 cursor-pointer hover:bg-neutral-100">
+            <div class="text-xs text-neutral-500">Bigha (20 Kattha)</div>
+            <div id="land-bigha" class="serif-num text-xl font-semibold text-neutral-900 mt-0.5">0.0025</div>
+          </div>
+          <div onclick="copyText(document.getElementById('land-sqft').innerText)" class="bg-neutral-50 rounded-xl p-3 cursor-pointer hover:bg-neutral-100">
+            <div class="text-xs text-neutral-500">Square Feet (435.6/Dismil)</div>
+            <div id="land-sqft" class="serif-num text-xl font-semibold text-neutral-900 mt-0.5">247.4208</div>
+          </div>
+          <div onclick="copyText(document.getElementById('land-acre').innerText)" class="bg-neutral-50 rounded-xl p-3 cursor-pointer hover:bg-neutral-100">
+            <div class="text-xs text-neutral-500">Acre (100 Dismil)</div>
+            <div id="land-acre" class="serif-num text-xl font-semibold text-neutral-900 mt-0.5">0.00568</div>
+          </div>
+          <div onclick="copyText(document.getElementById('land-sqm').innerText)" class="bg-neutral-50 rounded-xl p-3 col-span-2 cursor-pointer hover:bg-neutral-100">
+            <div class="text-xs text-neutral-500">Square Metre (m²)</div>
+            <div id="land-sqm" class="serif-num text-xl font-semibold text-neutral-900 mt-0.5">22.9861</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Presets -->
+      <div class="flex flex-wrap gap-2">
+        <button onclick="convertLandFrom('dhur', 1)" class="px-3 py-1.5 rounded-full bg-white text-xs font-semibold shadow-sm hover:bg-neutral-50">1 Dhur</button>
+        <button onclick="convertLandFrom('dhur', 5)" class="px-3 py-1.5 rounded-full bg-white text-xs font-semibold shadow-sm hover:bg-neutral-50">5 Dhur</button>
+        <button onclick="convertLandFrom('dhur', 10)" class="px-3 py-1.5 rounded-full bg-white text-xs font-semibold shadow-sm hover:bg-neutral-50">10 Dhur</button>
+        <button onclick="convertLandFrom('dhur', 20)" class="px-3 py-1.5 rounded-full bg-white text-xs font-semibold shadow-sm hover:bg-neutral-50">1 Kattha (20 Dhur)</button>
+        <button onclick="convertLandFrom('dismil', 1)" class="px-3 py-1.5 rounded-full bg-white text-xs font-semibold shadow-sm hover:bg-neutral-50">1 Dismil</button>
+        <button onclick="convertLandFrom('dismil', 100)" class="px-3 py-1.5 rounded-full bg-white text-xs font-semibold shadow-sm hover:bg-neutral-50">1 Acre (100 Dismil)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN: AGE CALCULATOR                                    -->
+  <!-- ========================================================= -->
+  <section id="screen-age" class="screen-layer">
+    <header class="px-5 pt-4 pb-3 flex items-center gap-3">
+      <button onclick="closeScreen('screen-age')" class="p-2 -ml-2 rounded-full hover:bg-black/5">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h2 class="serif-num text-2xl font-medium">Age Calculator</h2>
+    </header>
+
+    <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-8 space-y-3">
+      <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium text-neutral-600">Date of birth</span>
+          <input id="age-dob" type="date" value="2005-08-15" onchange="calculateAge()" class="bg-neutral-100 rounded-xl px-3 py-2 text-sm font-semibold text-neutral-900 outline-none" />
+        </div>
+        <div class="h-px bg-neutral-100"></div>
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium text-neutral-600">Today's date</span>
+          <input id="age-target" type="date" onchange="calculateAge()" class="bg-neutral-100 rounded-xl px-3 py-2 text-sm font-semibold text-neutral-900 outline-none" />
+        </div>
+      </div>
+
+      <!-- Primary Age Card -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm grid grid-cols-2 gap-4">
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Exact Age</div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="age-years" class="serif-num text-5xl font-semibold text-[#FF6B00]">21</span>
+            <span class="text-sm font-medium text-neutral-600">years</span>
+          </div>
+          <div id="age-ym-sub" class="text-sm text-neutral-600 mt-1">3 months | 23 days</div>
+        </div>
+        <div class="border-l border-neutral-100 pl-4 flex flex-col justify-center">
+          <div class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Next Birthday</div>
+          <div id="age-next-bday" class="text-sm font-bold text-neutral-900 mt-1.5">Sunday</div>
+          <div id="age-next-countdown" class="text-xs text-[#FF6B00] font-semibold mt-1">8 months | 7 days</div>
+        </div>
+      </div>
+
+      <!-- Summary Breakdown -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-3">Life Summary</div>
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="bg-neutral-50 rounded-xl p-3">
+            <div class="text-[11px] text-neutral-500">Total Years</div>
+            <div id="age-tot-years" class="serif-num text-lg font-semibold mt-0.5">21</div>
+          </div>
+          <div class="bg-neutral-50 rounded-xl p-3">
+            <div class="text-[11px] text-neutral-500">Total Months</div>
+            <div id="age-tot-months" class="serif-num text-lg font-semibold mt-0.5">255</div>
+          </div>
+          <div class="bg-neutral-50 rounded-xl p-3">
+            <div class="text-[11px] text-neutral-500">Total Weeks</div>
+            <div id="age-tot-weeks" class="serif-num text-lg font-semibold mt-0.5">1,112</div>
+          </div>
+          <div class="bg-neutral-50 rounded-xl p-3">
+            <div class="text-[11px] text-neutral-500">Total Days</div>
+            <div id="age-tot-days" class="serif-num text-lg font-semibold mt-0.5">7,785</div>
+          </div>
+          <div class="bg-neutral-50 rounded-xl p-3">
+            <div class="text-[11px] text-neutral-500">Total Hours</div>
+            <div id="age-tot-hours" class="serif-num text-lg font-semibold mt-0.5">186,840</div>
+          </div>
+          <div class="bg-neutral-50 rounded-xl p-3">
+            <div class="text-[11px] text-neutral-500">Total Minutes</div>
+            <div id="age-tot-mins" class="serif-num text-lg font-semibold mt-0.5">11.2M</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN: GST & DISCOUNT CALCULATOR (Category 1)            -->
+  <!-- ========================================================= -->
+  <section id="screen-gst" class="screen-layer">
+    <header class="px-5 pt-4 pb-3 flex items-center gap-3">
+      <button onclick="closeScreen('screen-gst')" class="p-2 -ml-2 rounded-full hover:bg-black/5">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h2 class="serif-num text-2xl font-medium">GST & Discount</h2>
+    </header>
+
+    <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-8 space-y-3">
+      <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+        <div>
+          <label class="text-xs font-semibold uppercase text-neutral-500">Original Amount (₹)</label>
+          <input id="gst-amount" type="number" value="1000" oninput="calcGST()" class="serif-num w-full mt-1 text-3xl font-semibold text-neutral-900 bg-neutral-100 rounded-xl px-3.5 py-2 outline-none" />
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold uppercase text-neutral-500">Discount (%)</label>
+          <input id="gst-discount" type="number" value="10" oninput="calcGST()" class="serif-num w-full mt-1 text-xl font-semibold text-neutral-900 bg-neutral-100 rounded-xl px-3.5 py-2 outline-none" />
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold uppercase text-neutral-500 block mb-2">GST Slab</label>
+          <div class="grid grid-cols-5 gap-2" id="gst-slabs">
+            <button onclick="setGstSlab(3)" data-slab="3" class="gst-slab-btn py-2 rounded-xl bg-neutral-100 text-xs font-bold">3%</button>
+            <button onclick="setGstSlab(5)" data-slab="5" class="gst-slab-btn py-2 rounded-xl bg-neutral-100 text-xs font-bold">5%</button>
+            <button onclick="setGstSlab(12)" data-slab="12" class="gst-slab-btn py-2 rounded-xl bg-neutral-100 text-xs font-bold">12%</button>
+            <button onclick="setGstSlab(18)" data-slab="18" class="gst-slab-btn py-2 rounded-xl bg-[#FF6B00] text-white text-xs font-bold">18%</button>
+            <button onclick="setGstSlab(28)" data-slab="28" class="gst-slab-btn py-2 rounded-xl bg-neutral-100 text-xs font-bold">28%</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm space-y-2.5">
+        <div class="flex justify-between text-sm">
+          <span class="text-neutral-500">Discount Saved</span>
+          <span id="gst-saved" class="font-semibold text-emerald-600">- ₹100.00</span>
+        </div>
+        <div class="flex justify-between text-sm">
+          <span class="text-neutral-500">Taxable Price</span>
+          <span id="gst-taxable" class="font-semibold">₹900.00</span>
+        </div>
+        <div class="flex justify-between text-sm">
+          <span class="text-neutral-500">CGST + SGST Split</span>
+          <span id="gst-split" class="font-semibold">₹81.00 + ₹81.00</span>
+        </div>
+        <div class="h-px bg-neutral-100 my-1"></div>
+        <div class="flex justify-between items-baseline">
+          <span class="font-semibold text-neutral-800">Final Payable</span>
+          <span id="gst-final" class="serif-num text-3xl font-bold text-[#FF6B00]">₹1,062.00</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN: EMI & BYAJ (INTEREST) CALCULATOR (Category 1)     -->
+  <!-- ========================================================= -->
+  <section id="screen-emi" class="screen-layer">
+    <header class="px-5 pt-4 pb-3 flex items-center gap-3">
+      <button onclick="closeScreen('screen-emi')" class="p-2 -ml-2 rounded-full hover:bg-black/5">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h2 class="serif-num text-2xl font-medium">EMI & Byaj</h2>
+    </header>
+
+    <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-8 space-y-3">
+      <!-- Mode Toggle -->
+      <div class="grid grid-cols-2 gap-2 bg-neutral-200/70 p-1 rounded-2xl">
+        <button id="emi-tab-loan" onclick="setEmiMode('loan')" class="py-2 rounded-xl bg-white text-xs font-bold shadow-sm">Bank Loan EMI</button>
+        <button id="emi-tab-byaj" onclick="setEmiMode('byaj')" class="py-2 rounded-xl text-xs font-bold text-neutral-600">Gaon Byaj (₹/Saikda)</button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+        <div>
+          <label class="text-xs font-semibold uppercase text-neutral-500">Principal Amount (₹)</label>
+          <input id="emi-principal" type="number" value="100000" oninput="calcEMI()" class="serif-num w-full mt-1 text-2xl font-semibold bg-neutral-100 rounded-xl px-3.5 py-2 outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label id="emi-rate-label" class="text-xs font-semibold uppercase text-neutral-500">Interest (% / Year)</label>
+            <input id="emi-rate" type="number" step="any" value="9.5" oninput="calcEMI()" class="serif-num w-full mt-1 text-xl font-semibold bg-neutral-100 rounded-xl px-3.5 py-2 outline-none" />
+          </div>
+          <div>
+            <label id="emi-tenure-label" class="text-xs font-semibold uppercase text-neutral-500">Months</label>
+            <input id="emi-tenure" type="number" value="12" oninput="calcEMI()" class="serif-num w-full mt-1 text-xl font-semibold bg-neutral-100 rounded-xl px-3.5 py-2 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm space-y-2.5">
+        <div class="flex justify-between items-baseline">
+          <span id="emi-primary-label" class="text-sm font-semibold text-neutral-600">Monthly EMI</span>
+          <span id="emi-monthly" class="serif-num text-3xl font-bold text-[#FF6B00]">₹8,768</span>
+        </div>
+        <div class="h-px bg-neutral-100"></div>
+        <div class="flex justify-between text-sm">
+          <span class="text-neutral-500">Total Interest</span>
+          <span id="emi-interest" class="font-semibold text-neutral-800">₹5,220</span>
+        </div>
+        <div class="flex justify-between text-sm">
+          <span class="text-neutral-500">Total Payable Amount</span>
+          <span id="emi-total" class="font-semibold text-neutral-900">₹1,05,220</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN: CASH / NOTE COUNTER (Category 1)                  -->
+  <!-- ========================================================= -->
+  <section id="screen-cash" class="screen-layer">
+    <header class="px-5 pt-4 pb-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button onclick="closeScreen('screen-cash')" class="p-2 -ml-2 rounded-full hover:bg-black/5">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <h2 class="serif-num text-2xl font-medium">Cash counter</h2>
+      </div>
+      <button onclick="resetCash()" class="text-xs font-bold text-[#FF6B00] px-3 py-1 rounded-full bg-orange-100">Reset</button>
+    </header>
+
+    <div class="px-4 mb-3">
+      <div class="bg-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <div class="text-xs text-neutral-500 font-semibold uppercase">Total Cash (<span id="cash-notes-count">0</span> notes)</div>
+          <div id="cash-total" class="serif-num text-3xl font-bold text-[#FF6B00] mt-0.5">₹0</div>
+        </div>
+        <button onclick="copyText(document.getElementById('cash-total').innerText)" class="px-3 py-1.5 rounded-xl bg-neutral-100 text-xs font-semibold">Copy</button>
+      </div>
+    </div>
+
+    <div id="cash-rows" class="flex-1 overflow-y-auto no-scrollbar px-4 pb-8 space-y-2"></div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN: DATE DIFFERENCE & FUTURE DATE FINDER (Category 3) -->
+  <!-- ========================================================= -->
+  <section id="screen-datediff" class="screen-layer">
+    <header class="px-5 pt-4 pb-3 flex items-center gap-3">
+      <button onclick="closeScreen('screen-datediff')" class="p-2 -ml-2 rounded-full hover:bg-black/5">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h2 class="serif-num text-2xl font-medium">Date finder</h2>
+    </header>
+
+    <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-8 space-y-3">
+      <!-- Days Between Dates -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="text-xs font-bold uppercase text-neutral-500">Difference Between Two Dates</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <span class="text-[11px] text-neutral-500">Start Date</span>
+            <input id="dd-start" type="date" onchange="calcDateDiff()" class="w-full mt-1 bg-neutral-100 rounded-xl px-2.5 py-2 text-xs font-semibold outline-none" />
+          </div>
+          <div>
+            <span class="text-[11px] text-neutral-500">End Date</span>
+            <input id="dd-end" type="date" onchange="calcDateDiff()" class="w-full mt-1 bg-neutral-100 rounded-xl px-2.5 py-2 text-xs font-semibold outline-none" />
+          </div>
+        </div>
+        <div class="bg-neutral-50 rounded-xl p-3 flex justify-between items-center">
+          <span class="text-xs text-neutral-600 font-medium">Duration</span>
+          <span id="dd-result" class="serif-num text-xl font-bold text-[#FF6B00]">30 Days (4.3 Weeks)</span>
+        </div>
+      </div>
+
+      <!-- Add / Subtract Days -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="text-xs font-bold uppercase text-neutral-500">Add / Subtract Days from Date</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <span class="text-[11px] text-neutral-500">Base Date</span>
+            <input id="dd-base" type="date" onchange="calcFutureDate()" class="w-full mt-1 bg-neutral-100 rounded-xl px-2.5 py-2 text-xs font-semibold outline-none" />
+          </div>
+          <div>
+            <span class="text-[11px] text-neutral-500">Days (+/-)</span>
+            <input id="dd-offset" type="number" value="45" oninput="calcFutureDate()" class="w-full mt-1 bg-neutral-100 rounded-xl px-3 py-2 text-sm font-bold outline-none" />
+          </div>
+        </div>
+        <div class="bg-neutral-50 rounded-xl p-3 flex justify-between items-center">
+          <span class="text-xs text-neutral-600 font-medium">Target Date</span>
+          <span id="dd-future-res" class="text-sm font-bold text-neutral-900">Friday, 22 Jan 2027</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN: WORLD TIME ZONE CONVERTER (Category 3)            -->
+  <!-- ========================================================= -->
+  <section id="screen-timezone" class="screen-layer">
+    <header class="px-5 pt-4 pb-3 flex items-center gap-3">
+      <button onclick="closeScreen('screen-timezone')" class="p-2 -ml-2 rounded-full hover:bg-black/5">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h2 class="serif-num text-2xl font-medium">Time zone</h2>
+    </header>
+
+    <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-8 space-y-3">
+      <div class="bg-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <div class="text-xs font-semibold text-neutral-500">Base IST Time (India)</div>
+          <div class="text-[11px] text-neutral-400">Adjust time to compare world cities</div>
+        </div>
+        <input id="tz-ist-input" type="time" value="16:00" onchange="updateTimeZones()" class="bg-neutral-100 rounded-xl px-3 py-2 text-lg font-bold text-[#FF6B00] outline-none" />
+      </div>
+
+      <div id="tz-list" class="space-y-2.5"></div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SCREEN: BMI & CALORIE CALCULATOR (Category 3)             -->
+  <!-- ========================================================= -->
+  <section id="screen-bmi" class="screen-layer">
+    <header class="px-5 pt-4 pb-3 flex items-center gap-3">
+      <button onclick="closeScreen('screen-bmi')" class="p-2 -ml-2 rounded-full hover:bg-black/5">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <h2 class="serif-num text-2xl font-medium">BMI & Calories</h2>
+    </header>
+
+    <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-8 space-y-3">
+      <div class="bg-white rounded-2xl p-4 shadow-sm grid grid-cols-3 gap-2.5">
+        <div>
+          <label class="text-[11px] font-semibold text-neutral-500">Height (cm)</label>
+          <input id="bmi-height" type="number" value="175" oninput="calcBMI()" class="serif-num w-full mt-1 text-xl font-bold bg-neutral-100 rounded-xl px-3 py-2 outline-none" />
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-neutral-500">Weight (kg)</label>
+          <input id="bmi-weight" type="number" value="65" oninput="calcBMI()" class="serif-num w-full mt-1 text-xl font-bold bg-neutral-100 rounded-xl px-3 py-2 outline-none" />
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-neutral-500">Age (yrs)</label>
+          <input id="bmi-age" type="number" value="20" oninput="calcBMI()" class="serif-num w-full mt-1 text-xl font-bold bg-neutral-100 rounded-xl px-3 py-2 outline-none" />
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm flex items-center justify-between">
+        <div>
+          <div class="text-xs font-semibold uppercase text-neutral-500">Body Mass Index</div>
+          <div id="bmi-score" class="serif-num text-4xl font-bold text-[#FF6B00] mt-1">21.2</div>
+        </div>
+        <div id="bmi-badge" class="px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">Normal Weight</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm space-y-2.5">
+        <div class="text-xs font-semibold uppercase text-neutral-500">Daily Calorie Targets</div>
+        <div class="flex justify-between text-sm">
+          <span class="text-neutral-600">Maintenance Calories</span>
+          <span id="cal-maint" class="font-bold text-neutral-900">2,280 kcal/day</span>
+        </div>
+        <div class="flex justify-between text-sm">
+          <span class="text-neutral-600">Healthy Surplus (+350 kcal)</span>
+          <span id="cal-surplus" class="font-bold text-[#FF6B00]">2,630 kcal/day</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- BOTTOM SHEET: SELECT UNIT / CURRENCY PICKER               -->
+  <!-- ========================================================= -->
+  <div id="unit-picker-sheet" onclick="closeUnitPicker()" class="sheet-backdrop">
+    <div onclick="event.stopPropagation()" class="sheet-panel">
+      <div class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-neutral-200/70">
+        <button onclick="closeUnitPicker()" class="text-[#FF6B00] font-semibold text-sm">Cancel</button>
+        <h3 id="picker-title" class="serif-num text-lg font-semibold">Select unit</h3>
+        <span class="w-10"></span>
+      </div>
+
+      <!-- Search Bar (Shown for Currency & Long Lists) -->
+      <div id="picker-search-wrap" class="px-4 pt-3 pb-1">
+        <div class="flex items-center gap-2 bg-[#ECECEC] rounded-full px-3.5 py-2">
+          <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="picker-search-input" type="text" placeholder="Search" oninput="renderPickerItems(this.value)" class="bg-transparent text-sm w-full outline-none" />
+        </div>
+      </div>
+
+      <div class="relative flex-1 overflow-y-auto no-scrollbar px-4 py-2" id="picker-list-container"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-msg" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute bottom-24 left-1/2 -translate-x-1/2 z-50 bg-neutral-900/90 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg whitespace-nowrap">
+    Copied
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // 1. CORE CALCULATOR ENGINE & COLOROS ANIMATIONS
+  // =========================================================================
+  let expr = '';
+  let resultVal = '';
+  let justEvaluated = false;
+  let isScientific = false;
+  let isInv = false;
+  let angleMode = 'DEG';
+
+  let calcHistory = [
+    { expr: '2×0.568', res: '1.136', date: '08/12/26' },
+    { expr: '1,250+450', res: '1,700', date: '07/12/26' },
+    { expr: '544+437', res: '981', date: '24/11/26' },
+    { expr: '8,000÷30', res: '266.6666666666', date: '18/10/26' },
+    { expr: '2+51+120+8', res: '181', date: '26/08/26' }
+  ];
+
+  function updateCalcDisplay(animatePromote = false) {
+    const expEl = document.getElementById('calc-expression');
+    const resEl = document.getElementById('calc-result');
+    const resRow = document.getElementById('calc-result-row');
+    const bubbleEl = document.getElementById('bubble-preview');
+
+    expEl.textContent = expr;
+    resEl.textContent = resultVal;
+    if (bubbleEl) bubbleEl.textContent = resultVal || expr || '0';
+
+    if (animatePromote) {
+      resRow.classList.remove('animate-promote');
+      void resRow.offsetWidth;
+      resRow.classList.add('animate-promote');
+    }
+  }
+
+  function formatNumberDisplay(num) {
+    if (!isFinite(num) || isNaN(num)) return 'Error';
+    const rounded = Math.round(num * 1e12) / 1e12;
+    const parts = rounded.toString().split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return parts.join('.');
+  }
+
+  function evaluateExpression(raw) {
+    try {
+      if (!raw || raw.trim() === '') return '';
+      let clean = raw
+        .replace(/,/g, '')
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-')
+        .replace(/π/g, `(${Math.PI})`)
+        .replace(/\be\b/g, `(${Math.E})`)
+        .replace(/√\(/g, 'Math.sqrt(')
+        .replace(/(\d+(?:\.\d+)?)!/g, (_, n) => factorial(parseFloat(n)))
+        .replace(/(\d+(?:\.\d+)?)%/g, '($1/100)')
+        .replace(/\^/g, '**');
+
+      // Handle trig & log functions
+      const toRad = angleMode === 'DEG' ? `*(${Math.PI}/180)` : '';
+      const fromRad = angleMode === 'DEG' ? `*(180/${Math.PI})` : '';
+
+      clean = clean
+        .replace(/asin\(/g, `(${fromRad ? `(180/${Math.PI})*` : ''}Math.asin(`)
+        .replace(/acos\(/g, `(${fromRad ? `(180/${Math.PI})*` : ''}Math.acos(`)
+        .replace(/atan\(/g, `(${fromRad ? `(180/${Math.PI})*` : ''}Math.atan(`)
+        .replace(/\bsin\(([^()]+)\)/g, (_, inner) => `Math.sin((${inner})${toRad})`)
+        .replace(/\bcos\(([^()]+)\)/g, (_, inner) => `Math.cos((${inner})${toRad})`)
+        .replace(/\btan\(([^()]+)\)/g, (_, inner) => `Math.tan((${inner})${toRad})`)
+        .replace(/\blog\(/g, 'Math.log10(')
+        .replace(/\bln\(/g, 'Math.log(');
+
+      // Auto-close open parentheses
+      const openCount = (clean.match(/\(/g) || []).length;
+      const closeCount = (clean.match(/\)/g) || []).length;
+      if (openCount > closeCount) {
+        clean += ')'.repeat(openCount - closeCount);
+      }
+
+      const val = Function(`"use strict"; return (${clean});`)();
+      if (typeof val === 'number' && isFinite(val)) {
+        return formatNumberDisplay(val);
+      }
+      return '';
+    } catch {
+      return '';
+    }
+  }
+
+  function factorial(n) {
+    if (n < 0 || n > 170) return NaN;
+    if (n === 0 || n === 1) return 1;
+    let res = 1;
+    for (let i = 2; i <= Math.floor(n); i++) res *= i;
+    return res;
+  }
+
+  function calcInput(token) {
+    const operators = ['+', '−', '×', '÷', '^'];
+    if (justEvaluated) {
+      if (operators.includes(token) && resultVal && resultVal !== 'Error') {
+        expr = resultVal.replace(/,/g, '') + token;
+      } else {
+        expr = token;
+      }
+      justEvaluated = false;
+    } else {
+      const lastChar = expr.slice(-1);
+      if (operators.includes(token) && operators.includes(lastChar)) {
+        expr = expr.slice(0, -1) + token;
+      } else {
+        expr += token;
+      }
+    }
+    const live = evaluateExpression(expr);
+    resultVal = live || '';
+    updateCalcDisplay(false);
+  }
+
+  function sciFunc(fn) {
+    const map = isInv
+      ? { sin: 'asin(', cos: 'acos(', tan: 'atan(', log: '10^(', ln: 'e^(' }
+      : { sin: 'sin(', cos: 'cos(', tan: 'tan(', log: 'log(', ln: 'ln(' };
+    calcInput(map[fn] || `${fn}(`);
+  }
+
+  function calcAction(action) {
+    if (action === 'AC') {
+      expr = '';
+      resultVal = '';
+      justEvaluated = false;
+      updateCalcDisplay(false);
+    } else if (action === 'BACK') {
+      if (justEvaluated) {
+        justEvaluated = false;
+      }
+      expr = expr.slice(0, -1);
+      resultVal = evaluateExpression(expr);
+      updateCalcDisplay(false);
+    }
+  }
+
+  function calcEquals() {
+    if (!expr) return;
+    const finalRes = evaluateExpression(expr);
+    if (!finalRes || finalRes === 'Error') {
+      resultVal = 'Error';
+      updateCalcDisplay(true);
+      return;
+    }
+    const now = new Date();
+    const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getFullYear()).slice(-2)}`;
+    calcHistory.unshift({ expr, res: finalRes, date: dateStr });
+    resultVal = finalRes;
+    justEvaluated = true;
+    updateCalcDisplay(true);
+  }
+
+  function toggleScientificDrawer() {
+    isScientific = !isScientific;
+    document.getElementById('standard-keypad').classList.toggle('hidden', isScientific);
+    document.getElementById('scientific-keypad').classList.toggle('hidden', !isScientific);
+    document.getElementById('angle-badge').classList.toggle('hidden', !isScientific);
+  }
+
+  function setAngleMode(mode) {
+    angleMode = mode;
+    document.getElementById('sci-deg').classList.toggle('text-[#FF6B00]', mode === 'DEG');
+    document.getElementById('sci-deg').classList.toggle('font-bold', mode === 'DEG');
+    document.getElementById('sci-rad').classList.toggle('text-[#FF6B00]', mode === 'RAD');
+    document.getElementById('sci-rad').classList.toggle('font-bold', mode === 'RAD');
+    document.getElementById('angle-badge').textContent = mode;
+    if (expr) {
+      resultVal = evaluateExpression(expr);
+      updateCalcDisplay(false);
+    }
+  }
+
+  function toggleInvMode() {
+    isInv = !isInv;
+    document.getElementById('sci-inv').classList.toggle('text-[#FF6B00]', isInv);
+    document.getElementById('sci-inv').classList.toggle('font-bold', isInv);
+    document.getElementById('sci-sin').innerHTML = isInv ? 'sin<sup>-1</sup>' : 'sin';
+    document.getElementById('sci-cos').innerHTML = isInv ? 'cos<sup>-1</sup>' : 'cos';
+    document.getElementById('sci-tan').innerHTML = isInv ? 'tan<sup>-1</sup>' : 'tan';
+    document.getElementById('sci-log').innerHTML = isInv ? '10<sup>x</sup>' : 'log';
+    document.getElementById('sci-ln').innerHTML = isInv ? 'e<sup>x</sup>' : 'ln';
+  }
+
+  // =========================================================================
+  // 2. FLOATING WINDOW & TRANSPARENCY CONTROLS
+  // =========================================================================
+  let isFloating = false;
+
+  function enterFloatingMode() {
+    isFloating = true;
+    document.getElementById('app-shell').classList.add('floating-active');
+    document.getElementById('float-handle-bar').classList.remove('hidden');
+    document.getElementById('btn-enter-float').classList.add('invisible');
+    document.getElementById('overflow-menu').classList.add('hidden');
+  }
+
+  function exitFloatingMode() {
+    isFloating = false;
+    const shell = document.getElementById('app-shell');
+    const win = document.getElementById('calc-window');
+    shell.classList.remove('floating-active');
+    document.getElementById('float-handle-bar').classList.add('hidden');
+    document.getElementById('float-menu').classList.add('hidden');
+    document.getElementById('split-scratchpad').classList.add('hidden');
+    document.getElementById('minimised-bubble').classList.add('hidden');
+    document.getElementById('btn-enter-float').classList.remove('invisible');
+    win.style.left = '';
+    win.style.top = '';
+  }
+
+  function toggleFloatMenu(e) {
+    e.stopPropagation();
+    document.getElementById('float-menu').classList.toggle('hidden');
+  }
+
+  function toggleSplitView() {
+    document.getElementById('float-menu').classList.add('hidden');
+    const pad = document.getElementById('split-scratchpad');
+    pad.classList.toggle('hidden');
+    pad.classList.toggle('flex');
+  }
+
+  function minimiseFloatingWindow() {
+    document.getElementById('float-menu').classList.add('hidden');
+    document.getElementById('calc-window').classList.add('hidden');
+    document.getElementById('minimised-bubble').classList.remove('hidden');
+  }
+
+  function restoreFromMinimised() {
+    document.getElementById('minimised-bubble').classList.add('hidden');
+    document.getElementById('calc-window').classList.remove('hidden');
+  }
+
+  function updateFloatAlpha(val) {
+    const alpha = Math.max(20, Math.min(100, Number(val)));
+    document.documentElement.style.setProperty('--float-alpha', (alpha / 100).toFixed(2));
+    document.getElementById('float-alpha-label').textContent = `${alpha}%`;
+    document.getElementById('settings-alpha-val').textContent = `${alpha}%`;
+    document.getElementById('float-alpha-slider').value = alpha;
+    document.getElementById('settings-alpha-slider').value = alpha;
+  }
+
+  // Draggable Floating Window Logic
+  (function initFloatingDrag() {
+    const handle = document.getElementById('float-handle-bar');
+    const win = document.getElementById('calc-window');
+    const shell = document.getElementById('app-shell');
+    let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+    const onStart = (clientX, clientY) => {
+      if (!isFloating) return;
+      dragging = true;
+      startX = clientX;
+      startY = clientY;
+      origLeft = win.offsetLeft;
+      origTop = win.offsetTop;
+    };
+
+    const onMove = (clientX, clientY) => {
+      if (!dragging) return;
+      const maxX = shell.clientWidth - win.offsetWidth;
+      const maxY = shell.clientHeight - win.offsetHeight;
+      const nextX = Math.max(0, Math.min(maxX, origLeft + (clientX - startX)));
+      const nextY = Math.max(0, Math.min(maxY, origTop + (clientY - startY)));
+      win.style.left = `${nextX}px`;
+      win.style.top = `${nextY}px`;
+    };
+
+    const onEnd = () => { dragging = false; };
+
+    handle.addEventListener('mousedown', (e) => {
+      if (e.target.closest('#float-menu')) return;
+      onStart(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', onEnd);
+
+    handle.addEventListener('touchstart', (e) => {
+      if (e.target.closest('#float-menu')) return;
+      const t = e.touches[0];
+      onStart(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!dragging) return;
+      const t = e.touches[0];
+      onMove(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', onEnd);
+  })();
+
+  // =========================================================================
+  // 3. NAVIGATION, OVERFLOW MENU & HISTORY
+  // =========================================================================
+  function toggleOverflowMenu(e) {
+    e.stopPropagation();
+    document.getElementById('overflow-menu').classList.toggle('hidden');
+  }
+
+  document.addEventListener('click', () => {
+    document.getElementById('overflow-menu').classList.add('hidden');
+    document.getElementById('float-menu').classList.add('hidden');
+  });
+
+  function openScreen(id) {
+    document.getElementById('overflow-menu').classList.add('hidden');
+    document.getElementById(id).classList.add('active');
+  }
+
+  function closeScreen(id) {
+    document.getElementById(id).classList.remove('active');
+  }
+
+  function openHistoryScreen() {
+    renderHistoryList();
+    openScreen('screen-history');
+  }
+
+  function renderHistoryList() {
+    const container = document.getElementById('history-list');
+    if (calcHistory.length === 0) {
+      container.innerHTML = `<div class="text-center text-neutral-400 text-sm py-16">No calculation history</div>`;
+      return;
+    }
+    container.innerHTML = calcHistory.map((item, idx) => `
+      <div onclick="reuseHistory(${idx})" class="bg-white rounded-2xl p-4 shadow-sm cursor-pointer hover:bg-neutral-50 active:scale-[0.99] transition">
+        <div class="serif-num text-sm text-neutral-500">${item.expr}</div>
+        <div class="serif-num text-2xl font-medium text-neutral-900 mt-0.5">${item.res}</div>
+        <div class="serif-num text-xs text-neutral-400 mt-1.5">${item.date}</div>
+      </div>
+    `).join('');
+  }
+
+  function reuseHistory(idx) {
+    const item = calcHistory[idx];
+    if (!item) return;
+    expr = item.expr;
+    resultVal = item.res;
+    justEvaluated = true;
+    updateCalcDisplay(true);
+    closeScreen('screen-history');
+  }
+
+  function useHistoryOp(op) {
+    if (calcHistory.length > 0) {
+      expr = calcHistory[0].res.replace(/,/g, '');
+      justEvaluated = false;
+      calcInput(op);
+    }
+    closeScreen('screen-history');
+  }
+
+  function clearHistory() {
+    calcHistory = [];
+    renderHistoryList();
+    showToast('History cleared');
+  }
+
+  // =========================================================================
+  // 4. COMPLETE UNIT CONVERTER SUITE (PDF + VIDEO UNITS)
+  // =========================================================================
+  const UNIT_DATA = {
+    currency: {
+      title: 'Currency converter',
+      defaultPair: ['NPR', 'INR'],
+      searchable: true,
+      groups: {
+        'World Currencies': [
+          { id: 'DZD', name: 'Algerian Dinar DZD', rate: 134.5 },
+          { id: 'ARS', name: 'Argentine Peso ARS', rate: 1015.0 },
+          { id: 'AUD', name: 'Australian Dollar AUD', rate: 1.54 },
+          { id: 'BHD', name: 'Bahrain Dinar BHD', rate: 0.376 },
+          { id: 'BYN', name: 'Belarus Ruble BYN', rate: 3.27 },
+          { id: 'BRL', name: 'Brazilian Real BRL', rate: 5.82 },
+          { id: 'BND', name: 'Brunei Ringgit BND', rate: 1.34 },
+          { id: 'BGN', name: 'Bulgarian Lev BGN', rate: 1.85 },
+          { id: 'KHR', name: 'Cambodian Riel KHR', rate: 4065.0 },
+          { id: 'CAD', name: 'Canadian Dollar CAD', rate: 1.40 },
+          { id: 'CLP', name: 'Chilean Peso CLP', rate: 975.0 },
+          { id: 'CNY', name: 'Chinese Yuan CNY', rate: 7.24 },
+          { id: 'COP', name: 'Colombian Peso COP', rate: 4380.0 },
+          { id: 'CRC', name: 'Costa Rican Colon CRC', rate: 512.0 },
+          { id: 'CZK', name: 'Czech Crown CZK', rate: 23.9 },
+          { id: 'DKK', name: 'Danish Krone DKK', rate: 7.06 },
+          { id: 'EGP', name: 'Egyptian Pound EGP', rate: 49.6 },
+          { id: 'EUR', name: 'Euro EUR', rate: 0.946 },
+          { id: 'HKD', name: 'Hong Kong Dollar HKD', rate: 7.78 },
+          { id: 'HUF', name: 'Hungarian Forint HUF', rate: 388.0 },
+          { id: 'ISK', name: 'Icelandic Krona ISK', rate: 138.0 },
+          { id: 'INR', name: 'Indian Rupee INR', rate: 84.42 },
+          { id: 'IDR', name: 'Indonesian Rupiah IDR', rate: 15850.0 },
+          { id: 'IRR', name: 'Iranian Rial IRR', rate: 42000.0 },
+          { id: 'IQD', name: 'Iraqi Dinar IQD', rate: 1310.0 },
+          { id: 'ILS', name: 'Israel New Shekel ILS', rate: 3.72 },
+          { id: 'JPY', name: 'Japanese Yen JPY', rate: 154.2 },
+          { id: 'JOD', name: 'Jordanian Dinar JOD', rate: 0.709 },
+          { id: 'KZT', name: 'Kazakhstani Tenge KZT', rate: 495.0 },
+          { id: 'KES', name: 'Kenya Shilling KES', rate: 129.0 },
+          { id: 'KWD', name: 'Kuwaiti Dinar KWD', rate: 0.307 },
+          { id: 'MMK', name: 'Kyat MMK', rate: 2100.0 },
+          { id: 'LAK', name: 'Lao Kip LAK', rate: 21900.0 },
+          { id: 'LBP', name: 'Lebanese Pound LBP', rate: 89500.0 },
+          { id: 'MOP', name: 'Macau Pataca MOP', rate: 8.01 },
+          { id: 'MYR', name: 'Malaysian Ringgit MYR', rate: 4.46 },
+          { id: 'MXN', name: 'Mexican Peso MXN', rate: 20.35 },
+          { id: 'MDL', name: 'Moldovan Leu MDL', rate: 18.1 },
+          { id: 'MAD', name: 'Moroccan Dirham MAD', rate: 9.95 },
+          { id: 'NGN', name: 'Naira NGN', rate: 1650.0 },
+          { id: 'NPR', name: 'Nepalese Rupee NPR', rate: 135.1645 },
+          { id: 'TWD', name: 'New Taiwan dollar TWD', rate: 32.5 },
+          { id: 'NZD', name: 'New Zealand Dollar NZD', rate: 1.69 },
+          { id: 'NOK', name: 'Norwegian Krone NOK', rate: 11.05 },
+          { id: 'OMR', name: 'Omani Rial OMR', rate: 0.385 },
+          { id: 'PKR', name: 'Pakistani Rupee PKR', rate: 277.8 },
+          { id: 'PHP', name: 'Philippine Peso PHP', rate: 58.7 },
+          { id: 'PLN', name: 'Polish Zloty PLN', rate: 4.10 },
+          { id: 'GBP', name: 'Pound Sterling GBP', rate: 0.79 },
+          { id: 'QAR', name: 'Qatari Riyal QAR', rate: 3.64 },
+          { id: 'RON', name: 'Romanian Leu RON', rate: 4.71 },
+          { id: 'RUB', name: 'Russian Ruble RUB', rate: 99.5 },
+          { id: 'SAR', name: 'Saudi Riyal SAR', rate: 3.75 },
+          { id: 'SGD', name: 'Singapore Dollar SGD', rate: 1.34 },
+          { id: 'ZAR', name: 'South African Rand ZAR', rate: 18.15 },
+          { id: 'LKR', name: 'Sri Lanka Rupee LKR', rate: 291.5 },
+          { id: 'SEK', name: 'Swedish Krona SEK', rate: 10.95 },
+          { id: 'CHF', name: 'Swiss Franc CHF', rate: 0.885 },
+          { id: 'SYP', name: 'Syrian Pound SYP', rate: 13000.0 },
+          { id: 'BDT', name: 'Taka BDT', rate: 119.5 },
+          { id: 'TZS', name: 'Tanzania Shilling TZS', rate: 2680.0 },
+          { id: 'THB', name: 'Thai Baht THB', rate: 34.6 },
+          { id: 'TND', name: 'Tunisian Dinar TND', rate: 3.14 },
+          { id: 'TRY', name: 'Turkish Lira TRY', rate: 34.5 },
+          { id: 'AED', name: 'UAE Dirham AED', rate: 3.6725 },
+          { id: 'UGX', name: 'Uganda Shilling UGX', rate: 3680.0 },
+          { id: 'UAH', name: 'Ukrainian Hryvnia UAH', rate: 41.3 },
+          { id: 'USD', name: 'US Dollar USD', rate: 1.0 },
+          { id: 'UZS', name: 'Uzbekistani Som UZS', rate: 12820.0 },
+          { id: 'VND', name: 'Vietnamese Dong VND', rate: 25400.0 },
+          { id: 'KRW', name: 'Won KRW', rate: 1398.0 },
+          { id: 'ZMW', name: 'Zambian Kwacha ZMW', rate: 27.1 }
+        ]
+      }
+    },
+    length: {
+      title: 'Length conversion',
+      defaultPair: ['m', 'cm'],
+      groups: {
+        'Metric Units': [
+          { id: 'dm', name: 'Decimetre (dm)', factor: 0.1 },
+          { id: 'ly', name: 'Light year (ly)', factor: 9.4607e15 },
+          { id: 'mm', name: 'Millimetre (mm)', factor: 0.001 },
+          { id: 'km', name: 'Kilometre (km)', factor: 1000 },
+          { id: 'cm', name: 'Centimetre (cm)', factor: 0.01 },
+          { id: 'm', name: 'Metre (m)', factor: 1 },
+          { id: 'um', name: 'Micrometre (µm)', factor: 1e-6 },
+          { id: 'pc', name: 'Parsec (pc)', factor: 3.0857e16 },
+          { id: 'AU', name: 'Astronomical unit (AU)', factor: 1.496e11 },
+          { id: 'LD', name: 'Lunar distance (LD)', factor: 3.844e8 },
+          { id: 'pm', name: 'Picometre (pm)', factor: 1e-12 },
+          { id: 'nm', name: 'Nanometre (nm)', factor: 1e-9 }
+        ],
+        'Imperial Units': [
+          { id: 'fur', name: 'Furlong (fur)', factor: 201.168 },
+          { id: 'fm', name: 'Fathom (fm)', factor: 1.8288 },
+          { id: 'yd', name: 'Yard (yd)', factor: 0.9144 },
+          { id: 'nmi', name: 'Nautical mile (nmi)', factor: 1852 },
+          { id: 'ft', name: 'Foot (ft)', factor: 0.3048 },
+          { id: 'mi', name: 'Mile (mi)', factor: 1609.344 },
+          { id: 'in', name: 'Inch (in)', factor: 0.0254 }
+        ],
+        'Chinese Units': [
+          { id: 'zhang', name: 'Zhàng', factor: 3.333333 },
+          { id: 'fen', name: 'Fēn', factor: 0.00333333 },
+          { id: 'hao', name: 'Háo', factor: 0.0000333333 },
+          { id: 'chi', name: 'Chǐ', factor: 0.333333 },
+          { id: 'li', name: 'Lǐ', factor: 500 },
+          { id: 'cun', name: 'Cùn', factor: 0.0333333 },
+          { id: 'li_small', name: 'Lí', factor: 0.000333333 }
+        ]
+      }
+    },
+    area: {
+      title: 'Area conversion',
+      defaultPair: ['m2', 'ha'],
+      groups: {
+        'Metric Units': [
+          { id: 'm2', name: 'Square metre (m²)', factor: 1 },
+          { id: 'dm2', name: 'Square decimetre (dm²)', factor: 0.01 },
+          { id: 'cm2', name: 'Square centimetre (cm²)', factor: 0.0001 },
+          { id: 'km2', name: 'Square kilometre (km²)', factor: 1e6 },
+          { id: 'mm2', name: 'Square millimetre (mm²)', factor: 1e-6 },
+          { id: 'ar', name: 'Are (ar)', factor: 100 },
+          { id: 'ha', name: 'Hectare (ha)', factor: 10000 }
+        ],
+        'Imperial Units': [
+          { id: 'mi2', name: 'Square mile (mi²)', factor: 2589988.11 },
+          { id: 'rd2', name: 'Square rod (rd²)', factor: 25.29285 },
+          { id: 'yd2', name: 'Square yard (yd²)', factor: 0.836127 },
+          { id: 'ft2', name: 'Square foot (ft²)', factor: 0.092903 },
+          { id: 'ac', name: 'Acre (ac)', factor: 4046.8564 },
+          { id: 'in2', name: 'Square inch (in²)', factor: 0.00064516 }
+        ],
+        'Chinese & Local Land Units': [
+          { id: 'sq_chi', name: 'Square chǐ', factor: 0.111111 },
+          { id: 'qing', name: 'Qǐng', factor: 66666.67 },
+          { id: 'mu', name: 'Mǔ', factor: 666.6667 },
+          { id: 'sq_cun', name: 'Square cùn', factor: 0.00111111 },
+          { id: 'dhur', name: 'Dhur (1 Dhur = 0.568 Dismil)', factor: 22.98613 },
+          { id: 'dismil', name: 'Dismil (Decimal)', factor: 40.468564 }
+        ]
+      }
+    },
+    volume: {
+      title: 'Volume conversion',
+      defaultPair: ['m3', 'l'],
+      groups: {
+        'Metric Units': [
+          { id: 'hl', name: 'Hectolitre (hl)', factor: 100 },
+          { id: 'm3', name: 'Cubic metre (m³)', factor: 1000 },
+          { id: 'cm3', name: 'Cubic centimetre (cm³)', factor: 0.001 },
+          { id: 'dl', name: 'Decilitre (dl)', factor: 0.1 },
+          { id: 'cl', name: 'Centilitre (cl)', factor: 0.01 },
+          { id: 'dm3', name: 'Cubic decimetre (dm³)', factor: 1 },
+          { id: 'l', name: 'Litre (l)', factor: 1 },
+          { id: 'mm3', name: 'Cubic millimetre (mm³)', factor: 1e-6 },
+          { id: 'ml', name: 'Millilitre (ml)', factor: 0.001 }
+        ],
+        'Imperial Units': [
+          { id: 'ft3', name: 'Cubic foot (ft³)', factor: 28.3168 },
+          { id: 'us_fl_oz', name: 'US fluid ounce (US fl oz)', factor: 0.0295735 },
+          { id: 'yd3', name: 'Cubic yard (yd³)', factor: 764.555 },
+          { id: 'in3', name: 'Cubic inch (in³)', factor: 0.0163871 },
+          { id: 'af', name: 'Acre-foot (af³)', factor: 1233481.84 },
+          { id: 'uk_gal', name: 'UK gallon (UK gal)', factor: 4.54609 },
+          { id: 'us_gal', name: 'US gallon (US gal)', factor: 3.78541 },
+          { id: 'uk_fl_oz', name: 'UK fluid ounce (UK fl oz)', factor: 0.0284131 }
+        ]
+      }
+    },
+    weight: {
+      title: 'Weight conversion',
+      defaultPair: ['kg', 'oz'],
+      groups: {
+        'Metric Units': [
+          { id: 'g', name: 'Gram (g)', factor: 0.001 },
+          { id: 'ug', name: 'Microgram (µg)', factor: 1e-9 },
+          { id: 'q', name: 'Quintal (q)', factor: 100 },
+          { id: 'ct', name: 'Carat (ct)', factor: 0.0002 },
+          { id: 't', name: 'Tonne (t)', factor: 1000 },
+          { id: 'mg', name: 'Milligram (mg)', factor: 1e-6 },
+          { id: 'kg', name: 'Kilogram (kg)', factor: 1 }
+        ],
+        'Imperial Units': [
+          { id: 'st_short', name: 'Short ton (st)', factor: 907.185 },
+          { id: 'lt', name: 'Long ton (lt)', factor: 1016.05 },
+          { id: 'oz', name: 'Ounce (oz)', factor: 0.028349523 },
+          { id: 'gr', name: 'Grain (gr)', factor: 0.0000647989 },
+          { id: 'dr', name: 'Dram (dr)', factor: 0.00177185 },
+          { id: 'sh_cwt', name: 'Short hundredweight (sh cwt)', factor: 45.3592 },
+          { id: 'lb', name: 'Pound (lb)', factor: 0.45359237 },
+          { id: 'stone', name: 'Stone (st)', factor: 6.35029 },
+          { id: 'lg_cwt', name: 'Long hundredweight (lg cwt)', factor: 50.8023 }
+        ],
+        'Chinese Units': [
+          { id: 'jin', name: 'Jīn', factor: 0.5 },
+          { id: 'dan', name: 'Dàn', factor: 50 },
+          { id: 'qian', name: 'Qián', factor: 0.005 },
+          { id: 'liang', name: 'Liǎng', factor: 0.05 }
+        ]
+      }
+    },
+    temperature: {
+      title: 'Temperature conversion',
+      defaultPair: ['C', 'F'],
+      isTemp: true,
+      groups: {
+        'Temperature Scales': [
+          { id: 'R', name: 'Degree Rankine (°R)' },
+          { id: 'C', name: 'Degree Celsius (°C)' },
+          { id: 'Re', name: 'Degree Reaumur (°Re)' },
+          { id: 'F', name: 'Degree Fahrenheit (°F)' },
+          { id: 'K', name: 'Kelvin (K)' }
+        ]
+      }
+    },
+    speed: {
+      title: 'Speed conversion',
+      defaultPair: ['kmh', 'ms'],
+      groups: {
+        'Speed Units': [
+          { id: 'c', name: 'Speed of light (c)', factor: 299792458 },
+          { id: 'kms', name: 'Kilometre/second (km/s)', factor: 1000 },
+          { id: 'mph', name: 'Mile/hour (mph)', factor: 0.44704 },
+          { id: 'Ma', name: 'Mach (Ma)', factor: 340.3 },
+          { id: 'ins', name: 'Inch/second (in/s)', factor: 0.0254 },
+          { id: 'ms', name: 'Metre/second (m/s)', factor: 1 },
+          { id: 'kmh', name: 'Kilometre/hour (km/h)', factor: 0.27777778 }
+        ]
+      }
+    },
+    pressure: {
+      title: 'Pressure conversion',
+      defaultPair: ['hPa', 'atm'],
+      groups: {
+        'Pressure Units': [
+          { id: 'mmH2O', name: 'Millimetre of water (mmH₂O)', factor: 9.80665 },
+          { id: 'psf', name: 'Pounds/square foot (psf)', factor: 47.8803 },
+          { id: 'kgf_cm2', name: 'Kilogram-force/square centimetre (kgf/cm²)', factor: 98066.5 },
+          { id: 'psi', name: 'Pounds/square inch (psi)', factor: 6894.76 },
+          { id: 'mmHg', name: 'Millimetre of mercury (mmHg)', factor: 133.322 },
+          { id: 'bar', name: 'Bar', factor: 100000 },
+          { id: 'inHg', name: 'Inch of mercury (inHg)', factor: 3386.39 },
+          { id: 'mbar', name: 'Millibar (mbar)', factor: 100 },
+          { id: 'hPa', name: 'Hectopascal (hPa)', factor: 100 },
+          { id: 'atm', name: 'Standard atmosphere (atm)', factor: 101325 },
+          { id: 'kPa', name: 'Kilopascal (kPa)', factor: 1000 },
+          { id: 'kgf_m2', name: 'Kilogram-force/square metre (kgf/m²)', factor: 9.80665 },
+          { id: 'MPa', name: 'Megapascal (MPa)', factor: 1000000 }
+        ]
+      }
+    },
+    power: {
+      title: 'Power conversion',
+      defaultPair: ['W', 'kW'],
+      groups: {
+        'Power Units': [
+          { id: 'Js', name: 'Joule/second (J/s)', factor: 1 },
+          { id: 'Btus', name: 'British thermal unit/second (Btu/s)', factor: 1055.056 },
+          { id: 'PS', name: 'Metric horsepower (PS)', factor: 735.49875 },
+          { id: 'kgms', name: 'Kilogram-metre/second (kg·m/s)', factor: 9.80665 },
+          { id: 'kcals', name: 'Kilocalorie/second (kcal/s)', factor: 4186.8 },
+          { id: 'W', name: 'Watt (W)', factor: 1 },
+          { id: 'hp', name: 'Imperial horsepower (hp)', factor: 745.69987 },
+          { id: 'ftlbs', name: 'Foot-pound/second (ft·lb/s)', factor: 1.355818 },
+          { id: 'Nms', name: 'Newton-metre/second (N·m/s)', factor: 1 },
+          { id: 'kW', name: 'Kilowatt (kW)', factor: 1000 }
+        ]
+      }
+    },
+    number: {
+      title: 'Number system conversion',
+      defaultPair: ['BIN', 'DEC'],
+      isNumberSys: true,
+      groups: {
+        'Choose number system': [
+          { id: 'BIN', name: 'Binary BIN', base: 2 },
+          { id: 'OCT', name: 'Octal OCT', base: 8 },
+          { id: 'DEC', name: 'Decimal DEC', base: 10 },
+          { id: 'HEX', name: 'Hexadecimal HEX', base: 16 }
+        ]
+      }
+    }
+  };
+
+  let curCategory = 'length';
+  let curUnits = ['m', 'cm'];
+  let activeUnitRow = 0;
+  let unitInputs = ['1', '100'];
+  let pickerTargetRow = 0;
+
+  function getFlatUnits(catKey) {
+    const groups = UNIT_DATA[catKey].groups;
+    return Object.values(groups).flat();
+  }
+
+  function findUnitObj(catKey, unitId) {
+    return getFlatUnits(catKey).find(u => u.id === unitId) || getFlatUnits(catKey)[0];
+  }
+
+  function openUnitConverter(catKey) {
+    curCategory = catKey;
+    const cfg = UNIT_DATA[catKey];
+    curUnits = [...cfg.defaultPair];
+    activeUnitRow = 0;
+    unitInputs = catKey === 'currency' && curUnits[0] === 'NPR' ? ['100', ''] : ['1', ''];
+
+    document.getElementById('unit-detail-title').textContent = cfg.title;
+    document.getElementById('currency-rate-note').classList.toggle('hidden', catKey !== 'currency');
+    document.getElementById('conv-num-pad').classList.toggle('hidden', !!cfg.isNumberSys);
+    document.getElementById('conv-hex-pad').classList.toggle('hidden', !cfg.isNumberSys);
+
+    setActiveUnitRow(0);
+    recalculateUnits();
+    openScreen('screen-unit-detail');
+  }
+
+  function setActiveUnitRow(idx) {
+    activeUnitRow = idx;
+    const c0 = document.getElementById('unit-card-0');
+    const c1 = document.getElementById('unit-card-1');
+    const v0 = document.getElementById('unit-val-0');
+    const v1 = document.getElementById('unit-val-1');
+
+    if (idx === 0) {
+      c0.className = 'bg-[#E5E5E5] rounded-2xl p-4 cursor-pointer transition ring-1 ring-black/5';
+      c1.className = 'bg-[#E5E5E5]/70 rounded-2xl p-4 cursor-pointer transition';
+      v0.classList.add('text-[#FF6B00]');
+      v0.classList.remove('text-neutral-900');
+      v1.classList.remove('text-[#FF6B00]');
+      v1.classList.add('text-neutral-900');
+    } else {
+      c1.className = 'bg-[#E5E5E5] rounded-2xl p-4 cursor-pointer transition ring-1 ring-black/5';
+      c0.className = 'bg-[#E5E5E5]/70 rounded-2xl p-4 cursor-pointer transition';
+      v1.classList.add('text-[#FF6B00]');
+      v1.classList.remove('text-neutral-900');
+      v0.classList.remove('text-[#FF6B00]');
+      v0.classList.add('text-neutral-900');
+    }
+    updateHexKeyLocks();
+  }
+
+  function updateHexKeyLocks() {
+    if (!UNIT_DATA[curCategory].isNumberSys) return;
+    const activeUnit = findUnitObj(curCategory, curUnits[activeUnitRow]);
+    const base = activeUnit.base || 10;
+    const digits = '0123456789ABCDEF';
+    document.querySelectorAll('.hex-btn').forEach(btn => {
+      const ch = btn.getAttribute('data-hex');
+      const allowed = digits.indexOf(ch) < base;
+      btn.disabled = !allowed;
+      btn.classList.toggle('opacity-30', !allowed);
+    });
+  }
+
+  function swapUnits() {
+    [curUnits[0], curUnits[1]] = [curUnits[1], curUnits[0]];
+    [unitInputs[0], unitInputs[1]] = [unitInputs[1], unitInputs[0]];
+    recalculateUnits();
+    updateHexKeyLocks();
+  }
+
+  function unitKey(key) {
+    let val = unitInputs[activeUnitRow] || '0';
+    if (key === 'AC') {
+      val = '0';
+    } else if (key === 'BACK') {
+      val = val.length > 1 ? val.slice(0, -1) : '0';
+    } else if (key === '.') {
+      if (!val.includes('.')) val += '.';
+    } else if (key === '00') {
+      val = val === '0' ? '0' : val + '00';
+    } else {
+      val = val === '0' ? key : val + key;
+    }
+    unitInputs[activeUnitRow] = val;
+    recalculateUnits();
+  }
+
+  function convertTemp(val, fromId, toId) {
+    let c = val;
+    if (fromId === 'F') c = (val - 32) * (5 / 9);
+    else if (fromId === 'K') c = val - 273.15;
+    else if (fromId === 'R') c = (val - 491.67) * (5 / 9);
+    else if (fromId === 'Re') c = val * 1.25;
+
+    if (toId === 'C') return c;
+    if (toId === 'F') return c * (9 / 5) + 32;
+    if (toId === 'K') return c + 273.15;
+    if (toId === 'R') return (c + 273.15) * (9 / 5);
+    if (toId === 'Re') return c * 0.8;
+    return c;
+  }
+
+  function recalculateUnits() {
+    const cfg = UNIT_DATA[curCategory];
+    const u0 = findUnitObj(curCategory, curUnits[0]);
+    const u1 = findUnitObj(curCategory, curUnits[1]);
+    document.getElementById('unit-name-0').textContent = u0.name;
+    document.getElementById('unit-name-1').textContent = u1.name;
+
+    const srcIdx = activeUnitRow;
+    const dstIdx = srcIdx === 0 ? 1 : 0;
+    const srcUnit = srcIdx === 0 ? u0 : u1;
+    const dstUnit = dstIdx === 0 ? u0 : u1;
+    const rawStr = unitInputs[srcIdx] || '0';
+
+    if (cfg.isNumberSys) {
+      const parsed = parseInt(rawStr, srcUnit.base);
+      const converted = isNaN(parsed) ? '0' : parsed.toString(dstUnit.base).toUpperCase();
+      unitInputs[dstIdx] = converted;
+    } else {
+      const num = parseFloat(rawStr) || 0;
+      let outNum = 0;
+      if (cfg.isTemp) {
+        outNum = convertTemp(num, srcUnit.id, dstUnit.id);
+      } else if (curCategory === 'currency') {
+        const usd = num / srcUnit.rate;
+        outNum = usd * dstUnit.rate;
+      } else {
+        const baseVal = num * srcUnit.factor;
+        outNum = baseVal / dstUnit.factor;
+      }
+      unitInputs[dstIdx] = (Math.round(outNum * 1e8) / 1e8).toString();
+    }
+
+    document.getElementById('unit-val-0').textContent = unitInputs[0];
+    document.getElementById('unit-val-1').textContent = unitInputs[1];
+  }
+
+  // Bottom Sheet Picker
+  function openUnitPicker(rowIdx) {
+    pickerTargetRow = rowIdx;
+    const cfg = UNIT_DATA[curCategory];
+    document.getElementById('picker-title').textContent =
+      curCategory === 'currency' ? 'Select currency' : cfg.isNumberSys ? 'Choose number system' : 'Select unit';
+    document.getElementById('picker-search-wrap').classList.toggle('hidden', !cfg.searchable);
+    document.getElementById('picker-search-input').value = '';
+    renderPickerItems('');
+    document.getElementById('unit-picker-sheet').classList.add('active');
+  }
+
+  function closeUnitPicker() {
+    document.getElementById('unit-picker-sheet').classList.remove('active');
+  }
+
+  function renderPickerItems(query) {
+    const cfg = UNIT_DATA[curCategory];
+    const q = (query || '').trim().toLowerCase();
+    const container = document.getElementById('picker-list-container');
+    let html = '';
+
+    for (const [groupName, list] of Object.entries(cfg.groups)) {
+      const filtered = list.filter(u => u.name.toLowerCase().includes(q) || u.id.toLowerCase().includes(q));
+      if (filtered.length === 0) continue;
+
+      if (!cfg.searchable) {
+        html += `<div class="text-xs font-semibold text-neutral-400 uppercase tracking-wider mt-3 mb-1 px-2">${groupName}</div>`;
+      }
+      html += `<div class="divide-y divide-neutral-200/60">`;
+      filtered.forEach(u => {
+        const isSelected = curUnits[pickerTargetRow] === u.id;
+        html += `
+          <button onclick="selectPickerUnit('${u.id}')" class="w-full py-3.5 px-2 flex items-center justify-between text-left hover:bg-neutral-100 rounded-xl transition">
+            <span class="serif-num text-[17px] ${isSelected ? 'text-[#FF6B00] font-semibold' : 'text-neutral-800'}">${u.name}</span>
+            ${isSelected ? '<span class="w-2 h-2 rounded-full bg-[#FF6B00]"></span>' : ''}
+          </button>
+        `;
+      });
+      html += `</div>`;
+    }
+    container.innerHTML = html || `<div class="text-center text-neutral-400 text-sm py-8">No matching units</div>`;
+  }
+
+  function selectPickerUnit(unitId) {
+    curUnits[pickerTargetRow] = unitId;
+    closeUnitPicker();
+    recalculateUnits();
+    updateHexKeyLocks();
+  }
+
+  // =========================================================================
+  // 5. LAND UNITS CALCULATOR (1 Dhur = 0.568 Dismil & Vice Versa)
+  // =========================================================================
+  const DISMIL_PER_DHUR = 0.568;
+
+  function convertLandFrom(source, rawVal) {
+    const val = parseFloat(rawVal);
+    if (isNaN(val)) return;
+
+    let dhur = 0;
+    let dismil = 0;
+
+    if (source === 'dhur') {
+      dhur = val;
+      dismil = dhur * DISMIL_PER_DHUR;
+      document.getElementById('land-dismil').value = roundClean(dismil);
+    } else {
+      dismil = val;
+      dhur = dismil / DISMIL_PER_DHUR;
+      document.getElementById('land-dhur').value = roundClean(dhur);
+    }
+
+    const kattha = dhur / 20;
+    const bigha = kattha / 20;
+    const acre = dismil / 100;
+    const sqft = dismil * 435.6;
+    const sqm = sqft * 0.09290304;
+
+    document.getElementById('land-kattha').textContent = roundClean(kattha);
+    document.getElementById('land-bigha').textContent = roundClean(bigha);
+    document.getElementById('land-sqft').textContent = roundClean(sqft);
+    document.getElementById('land-acre').textContent = roundClean(acre);
+    document.getElementById('land-sqm').textContent = roundClean(sqm);
+  }
+
+  function swapLandValues() {
+    const curDismil = parseFloat(document.getElementById('land-dismil').value) || 1;
+    document.getElementById('land-dhur').value = roundClean(curDismil);
+    convertLandFrom('dhur', curDismil);
+  }
+
+  function roundClean(n) {
+    return (Math.round(n * 1e6) / 1e6).toString();
+  }
+
+  // =========================================================================
+  // 6. AGE CALCULATOR
+  // =========================================================================
+  function calculateAge() {
+    const dobStr = document.getElementById('age-dob').value;
+    const tgtStr = document.getElementById('age-target').value;
+    if (!dobStr || !tgtStr) return;
+
+    const dob = new Date(dobStr + 'T00:00:00');
+    const tgt = new Date(tgtStr + 'T00:00:00');
+    if (tgt < dob) return;
+
+    let years = tgt.getFullYear() - dob.getFullYear();
+    let months = tgt.getMonth() - dob.getMonth();
+    let days = tgt.getDate() - dob.getDate();
+
+    if (days < 0) {
+      months--;
+      const prevMonthDays = new Date(tgt.getFullYear(), tgt.getMonth(), 0).getDate();
+      days += prevMonthDays;
+    }
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+
+    document.getElementById('age-years').textContent = years;
+    document.getElementById('age-ym-sub').textContent = `${months} months | ${days} days`;
+
+    // Next Birthday
+    let nextBday = new Date(tgt.getFullYear(), dob.getMonth(), dob.getDate());
+    if (nextBday <= tgt) nextBday.setFullYear(tgt.getFullYear() + 1);
+    const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    document.getElementById('age-next-bday').textContent = weekdays[nextBday.getDay()];
+
+    let nbMonths = nextBday.getMonth() - tgt.getMonth() + (nextBday.getFullYear() - tgt.getFullYear()) * 12;
+    let nbDays = nextBday.getDate() - tgt.getDate();
+    if (nbDays < 0) {
+      nbMonths--;
+      nbDays += new Date(nextBday.getFullYear(), nextBday.getMonth(), 0).getDate();
+    }
+    document.getElementById('age-next-countdown').textContent = `${nbMonths} months | ${nbDays} days`;
+
+    // Totals
+    const diffMs = tgt - dob;
+    const totDays = Math.floor(diffMs / 86400000);
+    const totWeeks = Math.floor(totDays / 7);
+    const totMonths = years * 12 + months;
+    const totHours = totDays * 24;
+    const totMins = totHours * 60;
+
+    document.getElementById('age-tot-years').textContent = years.toLocaleString();
+    document.getElementById('age-tot-months').textContent = totMonths.toLocaleString();
+    document.getElementById('age-tot-weeks').textContent = totWeeks.toLocaleString();
+    document.getElementById('age-tot-days').textContent = totDays.toLocaleString();
+    document.getElementById('age-tot-hours').textContent = totHours.toLocaleString();
+    document.getElementById('age-tot-mins').textContent = totMins >= 1e6 ? `${(totMins / 1e6).toFixed(1)}M` : totMins.toLocaleString();
+  }
+
+  // =========================================================================
+  // 7. CATEGORY 1 & 3 ADDITIONAL TOOLS (GST, EMI/BYAJ, CASH, DATE, TZ, BMI)
+  // =========================================================================
+  let currentGstSlab = 18;
+  function setGstSlab(slab) {
+    currentGstSlab = slab;
+    document.querySelectorAll('.gst-slab-btn').forEach(b => {
+      const active = Number(b.getAttribute('data-slab')) === slab;
+      b.className = active
+        ? 'gst-slab-btn py-2 rounded-xl bg-[#FF6B00] text-white text-xs font-bold'
+        : 'gst-slab-btn py-2 rounded-xl bg-neutral-100 text-xs font-bold';
+    });
+    calcGST();
+  }
+
+  function calcGST() {
+    const amt = parseFloat(document.getElementById('gst-amount').value) || 0;
+    const disc = parseFloat(document.getElementById('gst-discount').value) || 0;
+    const saved = amt * (disc / 100);
+    const taxable = amt - saved;
+    const gstTotal = taxable * (currentGstSlab / 100);
+    const halfGst = gstTotal / 2;
+    const finalAmt = taxable + gstTotal;
+
+    document.getElementById('gst-saved').textContent = `- ₹${saved.toFixed(2)}`;
+    document.getElementById('gst-taxable').textContent = `₹${taxable.toFixed(2)}`;
+    document.getElementById('gst-split').textContent = `₹${halfGst.toFixed(2)} + ₹${halfGst.toFixed(2)}`;
+    document.getElementById('gst-final').textContent = `₹${finalAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  let emiMode = 'loan';
+  function setEmiMode(mode) {
+    emiMode = mode;
+    document.getElementById('emi-tab-loan').className = mode === 'loan'
+      ? 'py-2 rounded-xl bg-white text-xs font-bold shadow-sm'
+      : 'py-2 rounded-xl text-xs font-bold text-neutral-600';
+    document.getElementById('emi-tab-byaj').className = mode === 'byaj'
+      ? 'py-2 rounded-xl bg-white text-xs font-bold shadow-sm'
+      : 'py-2 rounded-xl text-xs font-bold text-neutral-600';
+
+    if (mode === 'byaj') {
+      document.getElementById('emi-rate-label').textContent = 'Rate (₹ / Saikda / Month)';
+      document.getElementById('emi-rate').value = '2';
+      document.getElementById('emi-primary-label').textContent = 'Monthly Byaj';
+    } else {
+      document.getElementById('emi-rate-label').textContent = 'Interest (% / Year)';
+      document.getElementById('emi-rate').value = '9.5';
+      document.getElementById('emi-primary-label').textContent = 'Monthly EMI';
+    }
+    calcEMI();
+  }
+
+  function calcEMI() {
+    const p = parseFloat(document.getElementById('emi-principal').value) || 0;
+    const r = parseFloat(document.getElementById('emi-rate').value) || 0;
+    const n = Math.max(1, parseInt(document.getElementById('emi-tenure').value) || 1);
+
+    if (emiMode === 'byaj') {
+      const monthlyByaj = (p / 100) * r;
+      const totalInt = monthlyByaj * n;
+      document.getElementById('emi-monthly').textContent = `₹${Math.round(monthlyByaj).toLocaleString('en-IN')}`;
+      document.getElementById('emi-interest').textContent = `₹${Math.round(totalInt).toLocaleString('en-IN')}`;
+      document.getElementById('emi-total').textContent = `₹${Math.round(p + totalInt).toLocaleString('en-IN')}`;
+    } else {
+      const monthlyRate = r / 12 / 100;
+      const emi = monthlyRate === 0
+        ? p / n
+        : (p * monthlyRate * Math.pow(1 + monthlyRate, n)) / (Math.pow(1 + monthlyRate, n) - 1);
+      const totalPay = emi * n;
+      const totalInt = totalPay - p;
+      document.getElementById('emi-monthly').textContent = `₹${Math.round(emi).toLocaleString('en-IN')}`;
+      document.getElementById('emi-interest').textContent = `₹${Math.round(totalInt).toLocaleString('en-IN')}`;
+      document.getElementById('emi-total').textContent = `₹${Math.round(totalPay).toLocaleString('en-IN')}`;
+    }
+  }
+
+  // Cash Counter
+  const DENOMS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
+  function initCashRows() {
+    const container = document.getElementById('cash-rows');
+    container.innerHTML = DENOMS.map(d => `
+      <div class="bg-white rounded-2xl px-4 py-2.5 shadow-sm flex items-center justify-between gap-3">
+        <span class="serif-num text-lg font-bold text-neutral-800 w-16">₹${d}</span>
+        <span class="text-neutral-400 text-sm">×</span>
+        <input type="number" min="0" placeholder="0" data-denom="${d}" oninput="calcCash()" class="cash-qty w-20 bg-neutral-100 rounded-xl px-3 py-1.5 text-center font-bold outline-none" />
+        <span id="cash-sub-${d}" class="serif-num text-base font-semibold text-neutral-700 flex-1 text-right">₹0</span>
+      </div>
+    `).join('');
+  }
+
+  function calcCash() {
+    let total = 0;
+    let notes = 0;
+    document.querySelectorAll('.cash-qty').forEach(inp => {
+      const d = Number(inp.getAttribute('data-denom'));
+      const q = Math.max(0, parseInt(inp.value) || 0);
+      const sub = d * q;
+      total += sub;
+      notes += q;
+      document.getElementById(`cash-sub-${d}`).textContent = `₹${sub.toLocaleString('en-IN')}`;
+    });
+    document.getElementById('cash-total').textContent = `₹${total.toLocaleString('en-IN')}`;
+    document.getElementById('cash-notes-count').textContent = notes;
+  }
+
+  function resetCash() {
+    document.querySelectorAll('.cash-qty').forEach(inp => inp.value = '');
+    calcCash();
+  }
+
+  // Date Difference & Future Date
+  function calcDateDiff() {
+    const s = document.getElementById('dd-start').value;
+    const e = document.getElementById('dd-end').value;
+    if (!s || !e) return;
+    const d1 = new Date(s + 'T00:00:00');
+    const d2 = new Date(e + 'T00:00:00');
+    const days = Math.round(Math.abs(d2 - d1) / 86400000);
+    const weeks = (days / 7).toFixed(1);
+    document.getElementById('dd-result').textContent = `${days} Days (${weeks} Weeks)`;
+  }
+
+  function calcFutureDate() {
+    const b = document.getElementById('dd-base').value;
+    const offset = parseInt(document.getElementById('dd-offset').value) || 0;
+    if (!b) return;
+    const d = new Date(b + 'T00:00:00');
+    d.setDate(d.getDate() + offset);
+    document.getElementById('dd-future-res').textContent = d.toLocaleDateString('en-GB', {
+      weekday: 'long', day: '2-digit', month: 'short', year: 'numeric'
+    });
+  }
+
+  // World Time Zones (Relative to IST UTC+5:30)
+  const ZONES = [
+    { city: 'UTC / GMT', offsetMin: -330 },
+    { city: 'London (BST / GMT)', offsetMin: -330 },
+    { city: 'Dubai (GST)', offsetMin: -90 },
+    { city: 'Singapore (SGT)', offsetMin: 150 },
+    { city: 'Tokyo (JST)', offsetMin: 210 },
+    { city: 'New York (EST)', offsetMin: -630 },
+    { city: 'California (PST)', offsetMin: -810 }
+  ];
+
+  function updateTimeZones() {
+    const val = document.getElementById('tz-ist-input').value || '16:00';
+    const [hh, mm] = val.split(':').map(Number);
+    const istTotal = hh * 60 + mm;
+
+    document.getElementById('tz-list').innerHTML = ZONES.map(z => {
+      let mins = (istTotal + z.offsetMin) % 1440;
+      let dayTag = 'Same day';
+      if (istTotal + z.offsetMin < 0) dayTag = 'Prev day';
+      else if (istTotal + z.offsetMin >= 1440) dayTag = 'Next day';
+      if (mins < 0) mins += 1440;
+
+      const zh = String(Math.floor(mins / 60)).padStart(2, '0');
+      const zm = String(mins % 60).padStart(2, '0');
+      return `
+        <div class="bg-white rounded-2xl px-4 py-3 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-sm font-bold text-neutral-800">${z.city}</div>
+            <div class="text-[11px] text-neutral-400">${dayTag}</div>
+          </div>
+          <div class="serif-num text-2xl font-bold text-neutral-900">${zh}:${zm}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // BMI & Calorie Calculator
+  function calcBMI() {
+    const h = parseFloat(document.getElementById('bmi-height').value) || 175;
+    const w = parseFloat(document.getElementById('bmi-weight').value) || 65;
+    const age = parseFloat(document.getElementById('bmi-age').value) || 20;
+    const hm = h / 100;
+    const bmi = w / (hm * hm);
+    document.getElementById('bmi-score').textContent = bmi.toFixed(1);
+
+    const badge = document.getElementById('bmi-badge');
+    if (bmi < 18.5) {
+      badge.textContent = 'Underweight';
+      badge.className = 'px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-700 text-xs font-bold';
+    } else if (bmi < 25) {
+      badge.textContent = 'Normal Weight';
+      badge.className = 'px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold';
+    } else {
+      badge.textContent = 'Overweight';
+      badge.className = 'px-3.5 py-1.5 rounded-full bg-red-100 text-red-700 text-xs font-bold';
+    }
+
+    const bmr = 10 * w + 6.25 * h - 5 * age + 5;
+    const maint = Math.round(bmr * 1.45);
+    document.getElementById('cal-maint').textContent = `${maint.toLocaleString()} kcal/day`;
+    document.getElementById('cal-surplus').textContent = `${(maint + 350).toLocaleString()} kcal/day`;
+  }
+
+  // =========================================================================
+  // 8. CLIPBOARD, TOAST & KEYBOARD SUPPORT
+  // =========================================================================
+  function copyText(txt) {
+    if (!txt || txt === 'Error') return;
+    const ta = document.createElement('textarea');
+    ta.value = txt.trim();
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch {}
+    document.body.removeChild(ta);
+    showToast(`Copied: ${txt.trim()}`);
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast-msg');
+    el.textContent = msg;
+    el.classList.remove('opacity-0');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('opacity-0'), 1800);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (document.querySelector('.screen-layer.active')) return;
+    if (e.key >= '0' && e.key <= '9') calcInput(e.key);
+    else if (e.key === '.') calcInput('.');
+    else if (e.key === '+') calcInput('+');
+    else if (e.key === '-') calcInput('−');
+    else if (e.key === '*') calcInput('×');
+    else if (e.key === '/') { e.preventDefault(); calcInput('÷'); }
+    else if (e.key === '%') calcInput('%');
+    else if (e.key === '(' || e.key === ')') calcInput(e.key);
+    else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calcEquals(); }
+    else if (e.key === 'Backspace') calcAction('BACK');
+    else if (e.key === 'Escape') calcAction('AC');
+  });
+
+  // Initialize Defaults
+  window.addEventListener('DOMContentLoaded', () => {
+    const todayISO = '2026-12-08';
+    document.getElementById('age-target').value = todayISO;
+    document.getElementById('dd-start').value = todayISO;
+    document.getElementById('dd-end').value = '2027-01-07';
+    document.getElementById('dd-base').value = todayISO;
+
+    updateCalcDisplay(false);
+    convertLandFrom('dhur', 1);
+    calculateAge();
+    calcGST();
+    calcEMI();
+    initCashRows();
+    calcDateDiff();
+    calcFutureDate();
+    updateTimeZones();
+    calcBMI();
+  });
+</script>
+</body>
+</html>
